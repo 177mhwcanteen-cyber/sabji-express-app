@@ -1208,7 +1208,12 @@ const COPY3={date:"2026-11-27",flag:"copy3",src:"कमल भाई की क�
     items:{aloo:32.5,pyaj:21,tamatar:5.6,cheeku:10,seb:5,anar:1.5,amrood:4,papita:2,kiwi:8,matar:3.5,makka:4,phoolgobhi:0.7,gwarfali:1,lauki:1.5,shimla:1,amla:1.5,motamirch:0.4,mushroom:2,adrak:1.5,kheera:3,bhindi:3,beans:1,karela:2,semfali:0.4,lahsun:0.4},waste:{}}};
 /* 28-11: 🥒 टिंडा ₹80/kg नया सामान, फोटो के साथ (विक्रम जी) */
 const TINDA1={date:"2026-11-28",flag:"tinda1",src:"विक्रम जी 28-11-2026 (फोटो + भाव)",add:[{id:"tinda",name:"टिंडा",unit:"kg",cat:"sabzi",emoji:"🥒",hue:100,sale:80,photo:"b"}]};
-const PACKS=[BOARD,BOARD2,COST1,PHOTO1,COPY1,COPY2,WINTER1,BOARD3,SUPPLY1,CHAT1,CHIKU1,COPY3,TINDA1];
+/* 29-11 सुबह: कॉपी "अवेलेबल सब्ज़ी 28/11/26" → 28-11 की रात का बचा माल (साथी भरना भूल गया था; विक्रम जी ने कहा)।
+   प्याज 16 (विक्रम जी), "G4 मिर्च" = हरी मिर्च, "कीवी 2 पैकेट"; "1·5" = 1.5 किलो, "700" = 700 ग्राम। जो साथी ने पहले भर दिया, वह नहीं छुआ। */
+const COPY4={date:"2026-11-28",flag:"copy4",src:"कमल भाई की कॉपी 28-11 (विक्रम जी की भेजी फोटो, 29-11 सुबह)",
+  night:{date:"2026-11-28",by:"कॉपी से (Claude) · विक्रम जी",
+    items:{pyaj:16,tamatar:18,kheera:12,harimirch:1.5,phoolgobhi:4.5,shakarkand:3,gajar:1.5,bhindi:2,matar:1.5,dhaniya:2,shimla:1.5,karela:0.7,beans:0.5,makka:2,nimbu:0.5,anar:7,kiwi:2,cheeku:8,nariyal:12,kela:1,seb:2},waste:{}}};
+const PACKS=[BOARD,BOARD2,COST1,PHOTO1,COPY1,COPY2,WINTER1,BOARD3,SUPPLY1,CHAT1,CHIKU1,COPY3,TINDA1,COPY4];
 SR.BOARD=BOARD;SR.PACKS=PACKS;
 SR.applyBoard=async function(db){
   if(!S.isOwner||S.demo||!db||SR._board)return;SR._board=1;
