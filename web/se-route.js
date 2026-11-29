@@ -1213,7 +1213,10 @@ const TINDA1={date:"2026-11-28",flag:"tinda1",src:"विक्रम जी 28-
 const COPY4={date:"2026-11-28",flag:"copy4",src:"कमल भाई की कॉपी 28-11 (विक्रम जी की भेजी फोटो, 29-11 सुबह)",
   night:{date:"2026-11-28",by:"कॉपी से (Claude) · विक्रम जी",
     items:{pyaj:16,tamatar:18,kheera:12,harimirch:1.5,phoolgobhi:4.5,shakarkand:3,gajar:1.5,bhindi:2,matar:1.5,dhaniya:2,shimla:1.5,karela:0.7,beans:0.5,makka:2,nimbu:0.5,anar:7,kiwi:2,cheeku:8,nariyal:12,kela:1,seb:2},waste:{}}};
-const PACKS=[BOARD,BOARD2,COST1,PHOTO1,COPY1,COPY2,WINTER1,BOARD3,SUPPLY1,CHAT1,CHIKU1,COPY3,TINDA1,COPY4];
+/* 29-11: 🍎 नया "सेब रेड डिलीशियस" ₹260/kg (विक्रम जी की फोटो) + पुराना सेब वापस ₹120 */
+const APPLE1={date:"2026-11-29",flag:"apple1",src:"विक्रम जी 29-11-2026 (फोटो + भाव)",sale:{seb:120},
+  add:[{id:"sebred",name:"सेब रेड डिलीशियस",en:"Red Delicious Apple",unit:"kg",cat:"fal",emoji:"🍎",hue:0,sale:260,photo:"b"}]};
+const PACKS=[BOARD,BOARD2,COST1,PHOTO1,COPY1,COPY2,WINTER1,BOARD3,SUPPLY1,CHAT1,CHIKU1,COPY3,TINDA1,COPY4,APPLE1];
 SR.BOARD=BOARD;SR.PACKS=PACKS;
 SR.applyBoard=async function(db){
   if(!S.isOwner||S.demo||!db||SR._board)return;SR._board=1;
@@ -1276,7 +1279,7 @@ SR.applyBoard=async function(db){
             note:"WhatsApp: कमल भाई की पर्ची + "+(md==="galla"?"नकद (आपका भुगतान नहीं)":"आपका भुगतान "+t)+(note&&md!=="galla"?" · "+note:"")+" · फोटो "+f,photos:[],photoPending:0,cancelled:false,src:"chat"});ncb++}}
       let ord=Math.max(0,...items.map(i=>+i.order||0));
       for(const a of (P.add||[])){if(items.some(x=>x.id===a.id||String(x.name||"").replace(/\s*\(.*\)/,"").trim()===a.name.replace(/\s*\(.*\)/,"").trim()))continue;
-        const d={active:a.active!==false,...(a.season?{season:a.season,seasonMon:a.seasonMon||"",seasonTip:a.seasonTip||"",offNote:"मौसम का माल — खरीदें तब चालू करें"}:{}),name:a.name,unit:a.unit,cat:a.cat,emoji:a.emoji,hue:a.hue,sale:a.sale,cost:a.cost||0,order:++ord,photo:a.photo||"",buyHist:a.cost?[{date:P.date,rate:a.cost,src:"कमल भाई की कॉपी (अक्टूबर)"}]:[],saleSet:{date:P.date,src:a.sale?src:"भाव बाकी — विक्रम जी बताएँगे"}};
+        const d={active:a.active!==false,...(a.season?{season:a.season,seasonMon:a.seasonMon||"",seasonTip:a.seasonTip||"",offNote:"मौसम का माल — खरीदें तब चालू करें"}:{}),name:a.name,...(a.en?{en:a.en}:{}),unit:a.unit,cat:a.cat,emoji:a.emoji,hue:a.hue,sale:a.sale,cost:a.cost||0,order:++ord,photo:a.photo||"",buyHist:a.cost?[{date:P.date,rate:a.cost,src:"कमल भाई की कॉपी (अक्टूबर)"}]:[],saleSet:{date:P.date,src:a.sale?src:"भाव बाकी — विक्रम जी बताएँगे"}};
         await put(db.collection("items").doc(a.id),d);add++}
       await put(fr,{[P.flag]:now,[P.flag+"Changed"]:ch,[P.flag+"Added"]:add,...(P.sup?{[P.flag+"Sup"]:nsup}:{}),...(P.chatBuy?{[P.flag+"Buy"]:ncb}:{})},{merge:true});
       if(W)await W.commit();
