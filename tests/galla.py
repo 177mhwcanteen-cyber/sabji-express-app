@@ -120,6 +120,11 @@ async def main():
         await pg.evaluate("switchTab(0)"); await pg.wait_for_timeout(150)
         assert await pg.locator("#ctray .ctr").count() == 2
         await pg.evaluate("S.cart=[];syncTab();S.bt=[blankTab()];loadTab(0);refreshAfterCart()")
+        # 💱 मालिक: सेटल बिल UPI → नकद
+        pf = await pg.evaluate("""(async()=>{const b={no:'SE-PF1',date:today(),total:50,pay:{upi:50},payMode:'upi',settled:true,lines:[]};
+          const own=S.isOwner;S.isOwner=true;const h=SB.payFixHTML(b);await SB.payFix(b);const r=[h.includes('data-payfix'),b.pay.cash,b.pay.upi,b.payMode,b.payEdits.length,SB.payKind(b)];
+          S.isOwner=false;r.push(SB.payFixHTML(b)==='');S.isOwner=own;closeSheet();return r})()""")
+        assert pf == [True, 50, None, "cash", 1, "cash", True], pf
         # 🔄 ऐप अपडेट करें बटन (सेटिंग में)
         await pg.evaluate("S.tab='set';showTab()"); await pg.wait_for_timeout(200)
         assert await pg.locator("#p-set [data-updnow]").count() == 1 and await pg.evaluate("typeof SE.updateNow") == "function"

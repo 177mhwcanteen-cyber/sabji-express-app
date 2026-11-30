@@ -264,8 +264,21 @@ SB._ract=function(b){
   if(b.mode==="inst")return `<div data-icb="${esc(b.no)}">${SB.instContactsHTML(b)}</div>`;
   if(b.settled!==false&&num(b.pay&&b.pay.udhar)>0)return SB.udSendHTML(b)+((b.edits&&b.edits.length&&S.isOwner)?`<div class="sb-ract"><p class="note" style="margin:0">✏️ सेव के बाद ${b.edits.length} बार बदला</p></div>`:"");
   if(b.settled===false)return `<div class="sb-ract"><span class="pill blue">⏳ भुगतान बाकी</span><div class="sb-row"><button class="big" data-sbopen="${esc(b.no)}">💰 सेटल करें</button><button class="big ghost" data-sbeditno="${esc(b.no)}">✏️ बिल बदलें</button></div></div>`;
-  return (b.edits&&b.edits.length&&S.isOwner)?`<div class="sb-ract"><p class="note" style="margin:0">✏️ सेव के बाद ${b.edits.length} बार बदला: ${b.edits.map(x=>esc(x.byName)+" "+ftime(x.ts)+" · "+esc(x.diff)+" ("+rs(x.totalBefore)+" → "+rs(x.totalAfter)+")").join(" | ")}</p></div>`:"";
+  return ((b.edits&&b.edits.length&&S.isOwner)?`<div class="sb-ract"><p class="note" style="margin:0">✏️ सेव के बाद ${b.edits.length} बार बदला: ${b.edits.map(x=>esc(x.byName)+" "+ftime(x.ts)+" · "+esc(x.diff)+" ("+rs(x.totalBefore)+" → "+rs(x.totalAfter)+")").join(" | ")}</p></div>`:"")+SB.payFixHTML(b);
 };
+/* 💱 भुगतान का तरीका बदलें (30-11, विक्रम जी: "₹50 का बिल UPI में गलती से — नकद करो") — सिर्फ़ मालिक, सिर्फ़ पूरा नकद ↔ पूरा UPI; हर बदलाव payEdits में (पुराना मिटता नहीं) */
+SB.payKind=b=>{const p=b&&b.pay||{},t=num(b&&b.total);if(num(p.udhar)>0)return "";if(num(p.upi)>=t-0.01&&!(num(p.cash)>0))return "upi";if(num(p.cash)>=t-0.01&&!(num(p.upi)>0))return "cash";return ""};
+SB.payFixHTML=function(b){if(!S.isOwner||!b||b.cancelled||b.settled===false||b.mode==="inst")return "";const k=SB.payKind(b);if(!k)return "";
+  const pe=(b.payEdits||[]).map(x=>`${esc(x.byName||"")} ${ftime(x.ts)}: ${x.from==="upi"?"UPI":"नकद"} → ${x.to==="upi"?"UPI":"नकद"}`).join(" | ");
+  return `<div class="sb-ract"><p class="note" style="margin:0 0 6px">भुगतान: <b>${k==="upi"?"📱 UPI":"💵 नकद"} ${rs(b.total)}</b>${pe?" · 💱 "+pe:""}</p>
+  <button class="big ghost" data-payfix="${esc(b.no)}">💱 गलती? ${k==="upi"?"नकद (💵)":"UPI (📱)"} में बदलें</button></div>`};
+SB.payFix=async function(b){const k=SB.payKind(b);if(!k||!S.isOwner)return;const to=k==="upi"?"cash":"upi",t=num(b.total);
+  const pay={...(b.pay||{})};delete pay.upi;delete pay.cash;pay[to]=t;
+  const payEdits=[...(b.payEdits||[]),{ts:Date.now(),by:S.uid||"",byName:biller(),from:k,to,amt:t}];
+  try{await patchBill(b,{pay,payMode:to,payEdits});b.pay=pay;b.payMode=to;b.payEdits=payEdits;toast("💱 "+b.no+" अब "+(to==="cash"?"नकद":"UPI")+" "+rs(t));try{showReceipt(b)}catch(x){}}
+  catch(err){toast("बदला नहीं: "+(err.code||err.message||""))}};
+document.addEventListener("click",e=>{const x=e.target.closest&&e.target.closest("[data-payfix]");if(!x)return;
+  const no=x.dataset.payfix,b=findBill(no)||(SB.old||[]).find(y=>y.no===no);if(b)SB.payFix(b)});
 SB.receiptActionsHTML=function(b){const h=SB._ract(b);return (b&&!b.cancelled&&window.SF&&SF.billPhHTML?SF.billPhHTML(b):"")+h};
 SB.editsHTML=function(){
   if(!S.isOwner)return "";const L=(S.dayBills||[]).filter(b=>b.edits&&b.edits.length);const U=unpaid();
