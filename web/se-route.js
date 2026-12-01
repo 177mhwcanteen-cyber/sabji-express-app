@@ -1216,7 +1216,10 @@ const COPY4={date:"2026-11-28",flag:"copy4",src:"कमल भाई की क�
 /* 29-11: 🍎 नया "सेब रेड डिलीशियस" ₹260/kg (विक्रम जी की फोटो) + पुराना सेब वापस ₹120 */
 const APPLE1={date:"2026-11-29",flag:"apple1",src:"विक्रम जी 29-11-2026 (फोटो + भाव)",sale:{seb:120},
   add:[{id:"sebred",name:"सेब रेड डिलीशियस",en:"Red Delicious Apple",unit:"kg",cat:"fal",emoji:"🍎",hue:0,sale:260,photo:"b"}]};
-const PACKS=[BOARD,BOARD2,COST1,PHOTO1,COPY1,COPY2,WINTER1,BOARD3,SUPPLY1,CHAT1,CHIKU1,COPY3,TINDA1,COPY4,APPLE1];
+/* 01-12: 🥕 नया "ऑरेंज गाजर" (विक्रम जी की फोटो) — भाव नहीं बताया, अभी लाल गाजर वाला ₹70; साथी/मालिक भाव बदल सकते हैं */
+const GAJAR2={date:"2026-12-01",flag:"gajar2",src:"विक्रम जी 01-12-2026 (फोटो)",
+  add:[{id:"gajarorange",name:"ऑरेंज गाजर",en:"Orange Carrot",unit:"kg",cat:"sabzi",emoji:"🥕",hue:28,sale:70,photo:"b"}]};
+const PACKS=[BOARD,BOARD2,COST1,PHOTO1,COPY1,COPY2,WINTER1,BOARD3,SUPPLY1,CHAT1,CHIKU1,COPY3,TINDA1,COPY4,APPLE1,GAJAR2];
 SR.BOARD=BOARD;SR.PACKS=PACKS;
 SR.applyBoard=async function(db){
   if(!S.isOwner||S.demo||!db||SR._board)return;SR._board=1;
