@@ -47,8 +47,10 @@ function buyOf(id,list){let q=0,a=0;(list||livePurch()).forEach(p=>(p.lines||[])
 /* पिछला खरीद भाव (इस खरीद से पहले का) */
 function lastRate(id,beforeTs){
   let best=null;S.purchHist.forEach(p=>{if(p.cancelled||(beforeTs&&p.ts>=beforeTs))return;(p.lines||[]).forEach(l=>{if(l.id===id&&num(l.rate)>0&&(!best||p.ts>best.ts))best={rate:num(l.rate),ts:p.ts,date:p.date}})});
+  const it=item(id);const lb=it&&it.lastBuy&&num(it.lastBuy.rate)>0?{rate:num(it.lastBuy.rate),date:it.lastBuy.date||"",ts:0}:null;
+  if(best&&lb&&lb.date&&best.date&&lb.date>best.date)return lb;/* मालिक का ताज़ा खरीद भाव (पैक) पुरानी ऐप-खरीद से आगे */
   if(best)return best;
-  const it=item(id);if(it&&it.lastBuy&&num(it.lastBuy.rate)>0)return {rate:num(it.lastBuy.rate),date:it.lastBuy.date||"",ts:0};
+  if(lb)return lb;
   return it&&num(it.cost)>0?{rate:num(it.cost),date:"",ts:0}:null;
 }
 /* संस्था को किस भाव पर दें: आज की खरीद का औसत → पिछली खरीद → मालिक का खरीद भाव */
