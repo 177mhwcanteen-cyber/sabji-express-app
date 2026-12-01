@@ -524,6 +524,18 @@ async def main():
         assert ["मूंग दाल", 1, 65] in kc, (kcode, kc)
         print("kirana code", kcode, "cart", kc)
         await pg.evaluate("S.cart=[];refreshAfterCart()")
+        # 📦 01-12: मशरूम जैसा पीस/पैकेट वाली सब्ज़ी → "पैकेट / पीस" लेबल में (टोकरी में नहीं), स्कैन = 1 पैकेट, कोड pub/rates (b) में
+        mr = await pg.evaluate("""(()=>{const id='mushroomT';if(!item(id))S.items.push({id,name:'मशरूम',cat:'sabzi',unit:'pc',sale:70,active:true,plu:977,order:99});
+          const it=item(id);const code=SF.itemCode(it);return [SF.isPkt(it),SF.isPkt(S.items.find(i=>i.unit==='kg')),code]})()""")
+        assert mr[0] is True and mr[1] is False and mr[2] == await pg.evaluate("SF.vwCode(977,'fix',0)"), mr
+        await pg.click('[data-tab="label"]'); await pg.wait_for_timeout(200)
+        await pg.evaluate("document.querySelector('#p-label [data-lpick=\"\"]')&&document.querySelector('#p-label [data-lpick=\"\"]').click()"); await pg.wait_for_timeout(150)
+        await pg.click('[data-ltype="kirana"]'); await pg.wait_for_timeout(150)
+        await pg.click('#p-label [data-lpick="mushroomT"]'); await pg.wait_for_timeout(300)
+        await pg.locator(".lprev canvas").screenshot(path=f"{SHOTS}/13b-label-mushroom.png")
+        await pg.evaluate(f"handleScan('{mr[2]}')"); await pg.wait_for_timeout(300)
+        assert ["मशरूम", 1, 70] in await pg.evaluate("S.cart.map(l=>[l.name,l.qty,l.amt])")
+        await pg.evaluate("S.cart=[];refreshAfterCart()")
         # 📑 खंड-पट्टी: एक बार में एक खंड
         await pg.click('[data-tab="day"]'); await pg.wait_for_timeout(600)
         assert await pg.is_visible('[data-dseg="sar"]') and await pg.is_visible("#p-day .obrief") and not await pg.is_visible("#p-day [data-saveclose]"), "sections"

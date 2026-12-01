@@ -822,7 +822,11 @@ const SIZES={"50x25":[50,25],"40x30":[40,30],"38x25":[38,25],"60x40":[60,40],"75
    🥬 सब्ज़ी — टोकरी/लोरी के खाने पर एक बार चिपकाओ: नाम + भाव/किलो + बारकोड (स्कैन पर वज़न पूछेगा)
    🛒 किराना — हर पैकेट पर पक्का: दुकान का नाम, सामान, पैकेट की मात्रा, कीमत, एक्सपायरी, बारकोड */
 let L={id:"",type:"",copies:"1",size:LS.get("se_lsize")||"50x25",pack:"",price:"",exp:"",mfg:"",q:""};
-const isKirana=it=>it&&(it.cat==="packed"||it.unit==="pc"&&it.cat!=="sabzi"&&it.cat!=="patta"&&it.cat!=="fal");
+/* 📦 01-12 (विक्रम जी): जो सामान किलो में नहीं, पैकेट/पीस में बिकता है (मशरूम पैकेट, स्वीट कॉर्न, कीवी पैकेट, पनीर…) — हर पैकेट पर पक्का लेबल,
+   स्कैन = 1 पैकेट। पहले सिर्फ़ किराना (packed) इसमें आता था, मशरूम जैसी सब्ज़ी "टोकरी" वाले लेबल में (स्कैन पर वज़न पूछता) चली जाती थी। */
+const isKirana=it=>it&&(it.cat==="packed"||(!!it.unit&&it.unit!=="kg"&&it.unit!=="g"));
+SF.isPkt=isKirana;
+SF.itemCode=it=>itemCode(it);
 function itemCode(it){
   const own=String(it.barcode||"").split(",").map(x=>x.trim()).filter(Boolean)[0];
   if(own)return own;                       // कंपनी का अपना बारकोड (पैकेट पर पहले से छपा)
@@ -831,9 +835,10 @@ function itemCode(it){
 function labelSpec(){
   const it=item(L.id);if(!it)return null;
   const kir=L.type==="kirana";
-  return {it,kir,code:itemCode(it),name:it.name,
+  const en=window.SN&&SN.en?String(SN.en(it)||"").toUpperCase():"";
+  return {it,kir,code:itemCode(it),name:kir&&en&&en!==String(it.name).toUpperCase()?en+" "+it.name:it.name,
     price:kir?(num(L.price)||+it.sale||0):(+it.sale||0),unit:it.unit,
-    pack:kir?(String(L.pack||it.pack||"").trim()):"",
+    pack:kir?(String(L.pack||it.pack||"").trim()||(it.unit==="pc"?"1 पैकेट":"1 "+(UNITS[it.unit]||it.unit))):"",
     exp:kir&&L.exp?fdate(L.exp):"",mfg:kir&&L.mfg?fdate(L.mfg):""};
 }
 SF.labelCanvas=function(sp,sizeKey){
@@ -893,12 +898,12 @@ SF.renderLabel=function(force){
   if(!force&&el.contains(document.activeElement)&&document.activeElement.matches("input"))return SF.drawPreview();
   const it=item(L.id),qq=(L.q||"").trim().toLowerCase();
   const head=`<h2 class="sec">🏷️ बारकोड लेबल</h2>
-  <div class="paym" style="margin:0 0 12px"><button data-ltype="sabzi" aria-pressed="${L.type==="sabzi"}">🥬 सब्ज़ी की टोकरी</button><button data-ltype="kirana" aria-pressed="${L.type==="kirana"}">🛒 किराना पैकेट</button></div>`;
-  if(!L.type){el.innerHTML=head+`<div class="card2"><p class="note" style="margin:0"><b>🥬 सब्ज़ी:</b> लोरी/टोकरी के खाने पर एक बार चिपकाएँ — नाम, भाव और बारकोड। स्कैन करने पर ऐप वज़न पूछेगा।<br><b>🛒 किराना:</b> हर पैकेट पर पक्का लेबल — दुकान का नाम, सामान, मात्रा (जैसे ½ किलो), कीमत, एक्सपायरी और बारकोड। स्कैन करते ही बिल में।</p></div>`;return}
-  if(!it){el.innerHTML=head+`<div class="card2"><h3>${L.type==="kirana"?"कौन-सा किराना सामान?":"कौन-सी सब्ज़ी?"}</h3>
+  <div class="paym" style="margin:0 0 12px"><button data-ltype="sabzi" aria-pressed="${L.type==="sabzi"}">🥬 सब्ज़ी की टोकरी</button><button data-ltype="kirana" aria-pressed="${L.type==="kirana"}">📦 पैकेट / पीस</button></div>`;
+  if(!L.type){el.innerHTML=head+`<div class="card2"><p class="note" style="margin:0"><b>🥬 सब्ज़ी:</b> लोरी/टोकरी के खाने पर एक बार चिपकाएँ — नाम, भाव और बारकोड। स्कैन करने पर ऐप वज़न पूछेगा।<br><b>📦 पैकेट / पीस:</b> मशरूम पैकेट, स्वीट कॉर्न, कीवी पैकेट, पनीर, किराना — हर पैकेट पर पक्का लेबल: नाम, मात्रा, कीमत, एक्सपायरी और बारकोड। स्कैन करते ही 1 पैकेट बिल में — 177 कैंटीन में भी यही बारकोड चलता है।</p></div>`;return}
+  if(!it){el.innerHTML=head+`<div class="card2"><h3>${L.type==="kirana"?"कौन-सा पैकेट / पीस वाला सामान?":"कौन-सी सब्ज़ी (किलो वाली)?"}</h3>
     <input class="inp" id="lq" type="search" placeholder="🔍 खोजें" value="${esc(L.q||"")}" autocomplete="off" aria-label="खोजें">
     <div class="ppick">${pickList(L.type,qq)||'<p class="note">कोई सामान नहीं मिला।</p>'}</div></div>
-    ${L.type==="kirana"&&S.isOwner?`<div class="card2"><h3>+ नया किराना सामान</h3>
+    ${L.type==="kirana"&&S.isOwner?`<div class="card2"><h3>+ नया पैकेट सामान</h3>
       <input class="inp" id="kNm" placeholder="नाम (जैसे चीनी, मूंग दाल)">
       <div class="row2" style="margin:0"><input class="inp" id="kPk" placeholder="मात्रा (जैसे 500 ग्राम)"><input class="inp" id="kPr" inputmode="decimal" placeholder="बिक्री ₹"></div>
       <div class="row2" style="margin:0"><input class="inp" id="kCo" inputmode="decimal" placeholder="खरीद ₹ (ज़रूरी नहीं)"><input class="inp" id="kBc" inputmode="numeric" placeholder="कंपनी का बारकोड (हो तो)"></div>
@@ -913,7 +918,7 @@ SF.renderLabel=function(force){
     <div class="lprev"><canvas id="lPrev"></canvas></div>
     <div class="paym" style="margin:0"><button data-lout="label" aria-pressed="${(LS.get("se_lout")||"label")==="label"}">🏷️ लेबल प्रिंटर</button><button data-lout="a4" aria-pressed="${LS.get("se_lout")==="a4"}">📄 A4 स्टिकर शीट</button></div>
     <button class="big" data-lprint>🖨️ लेबल छापें</button>
-    <p class="note" style="margin:0">${kir?"बिलिंग में यह पैकेट स्कैन करते ही 1 पैकेट बिल में जुड़ जाएगा।":"बिलिंग में यह बारकोड स्कैन करते ही "+esc(it.name)+" का वज़न पूछेगा।"}</p></div>`;
+    <p class="note" style="margin:0">${kir?"बिलिंग में यह पैकेट स्कैन करते ही 1 पैकेट बिल में जुड़ जाएगा — 177 कैंटीन के ऐप में भी (भाव यहीं वाला)।":"बिलिंग में यह बारकोड स्कैन करते ही "+esc(it.name)+" का वज़न पूछेगा।"}</p></div>`;
   SF.drawPreview();
 };
 SF.drawPreview=function(){const cv=$("#lPrev");if(!cv)return;const sp=labelSpec();if(!sp)return;const src=SF.labelCanvas(sp,L.size);cv.width=src.width;cv.height=src.height;cv.getContext("2d").drawImage(src,0,0);
