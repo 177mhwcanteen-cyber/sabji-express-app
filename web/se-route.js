@@ -1219,7 +1219,10 @@ const APPLE1={date:"2026-11-29",flag:"apple1",src:"विक्रम जी 29-
 /* 01-12: 🥕 नया "ऑरेंज गाजर" (विक्रम जी की फोटो) — भाव नहीं बताया, अभी लाल गाजर वाला ₹70; साथी/मालिक भाव बदल सकते हैं */
 const GAJAR2={date:"2026-12-01",flag:"gajar2",src:"विक्रम जी 01-12-2026 (फोटो)",
   add:[{id:"gajarorange",name:"ऑरेंज गाजर",en:"Orange Carrot",unit:"kg",cat:"sabzi",emoji:"🥕",hue:28,sale:70,photo:"b"}]};
-const PACKS=[BOARD,BOARD2,COST1,PHOTO1,COPY1,COPY2,WINTER1,BOARD3,SUPPLY1,CHAT1,CHIKU1,COPY3,TINDA1,COPY4,APPLE1,GAJAR2];
+/* 01-12: 🥥 गाड़ी में सिर्फ़ पानी वाला हरा नारियल ₹60 बिकता है (विक्रम जी) — नाम "हरा नारियल", नई हरी फोटो; सूखा नारियल ₹35 सिर्फ़ 177 MH दुकान में */
+const NARIYAL2={date:"2026-12-01",flag:"nariyal2",src:"विक्रम जी 01-12-2026 (फोटो + भाव)",sale:{nariyal:60},
+  ren:{nariyal:{from:"नारियल",name:"हरा नारियल (पानी वाला)",en:"Green Coconut"}}};
+const PACKS=[BOARD,BOARD2,COST1,PHOTO1,COPY1,COPY2,WINTER1,BOARD3,SUPPLY1,CHAT1,CHIKU1,COPY3,TINDA1,COPY4,APPLE1,GAJAR2,NARIYAL2];
 SR.BOARD=BOARD;SR.PACKS=PACKS;
 SR.applyBoard=async function(db){
   if(!S.isOwner||S.demo||!db||SR._board)return;SR._board=1;
@@ -1239,6 +1242,7 @@ SR.applyBoard=async function(db){
         await upd(db.collection("items").doc(id),{cost,lastBuy:{date:P.date,rate:cost,note:src}});
         await put(db.collection("priceLog").doc("rc"+id+now.toString(36)),{itemId:id,name:it.name,field:"cost",old:+it.cost||0,new:cost,ts:now,by:S.uid||"",byName:"विक्रम जी",note:src})}
       for(const id of (P.off||[])){const it=items.find(x=>x.id===id);if(it&&it.active!==false){await upd(db.collection("items").doc(id),{active:false,offNote:(P.offNote||"बिकता नहीं")+" — "+P.date});off++}}
+      for(const [id,r] of Object.entries(P.ren||{})){const it=items.find(x=>x.id===id);if(it&&it.name===r.from){await upd(db.collection("items").doc(id),{name:r.name,...(r.en?{en:r.en}:{}),renLog:[...(it.renLog||[]),{from:r.from,to:r.name,ts:Date.now(),src}]})}}
       for(const id of (P.on||[])){const it=items.find(x=>x.id===id);if(it&&it.active===false){await upd(db.collection("items").doc(id),{active:true,onNote:src})}}
       let ph=0;for(const id of (P.photo||[])){const it=items.find(x=>x.id===id);if(it&&!it.photo){await upd(db.collection("items").doc(id),{photo:"b"});ph++}}
       let cpn=0;if(P.night){const ref=db.doc("days/"+P.night.date+"/meta/stock");const cur=await ref.get();const D0=cur.exists?cur.data():{};const I={...(D0.items||{})};const wl=(D0.wlog||[]).slice();const by=P.night.by;
