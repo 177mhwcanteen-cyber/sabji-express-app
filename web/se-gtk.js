@@ -52,7 +52,7 @@ G.stop=function(){clearInterval(loopT);clearTimeout(stopT);loopT=stopT=0;try{if(
 G.sndHTML=function(){const s=G.snd();return `<div class="gtk-snd"><span>🔊 मेरी घंटी की आवाज़:</span>${G.SOUNDS.map(([k,v])=>`<button type="button" class="chip" data-gtksnd="${k}" aria-pressed="${s===k}">${v}</button>`).join("")}</div>`};
 
 /* ================= 📝 पहरा-लॉग ================= */
-G.log=function(ev,o){o=o||{};const s=S_();const e={ev,ts:Date.now(),h:o.h!=null?o.h:new Date().getHours(),by:(G.A.who&&G.A.who())||"",u:s.uid||"",...(o.snd?{snd:o.snd}:{})};
+G.log=function(ev,o){o=o||{};const s=S_();const e={ev,ts:o.ts||Date.now(),h:o.h!=null?o.h:new Date().getHours(),by:(G.A.who&&G.A.who())||"",u:s.uid||"",...(o.snd?{snd:o.snd}:{})};
   const d=o.d||day();const c=G._c[d];if(c){c.log.push(e)}
   try{if(s.demo||!s.db){(G._demo||(G._demo={}))[d]=((G._demo||{})[d]||[]).concat([e]);return Promise.resolve(e)}
     return s.db.doc("days/"+d+"/meta/gtrk").set({log:firebase.firestore.FieldValue.arrayUnion(e),ts:e.ts},{merge:true}).then(()=>e).catch(()=>e)}catch(x){return Promise.resolve(e)}};
@@ -139,11 +139,22 @@ G.week=async function(el){const box=el.querySelector(".gtk-7");if(!box)return;bo
 const stKey=d=>"gtk_st_"+d;
 G.st=d=>{try{return JSON.parse(LS.get(stKey(d))||"{}")||{}}catch(e){return {}}};
 const save=(d,o)=>LS.set(stKey(d),JSON.stringify(o));
+/* 📱 02-12: ऐप बंद हो तब भी सायरन — Android सेवा (सब्ज़ी: GallaSiren.java) से योजना मिलाना। G.A.nat()=प्लगइन, G.A.natOn()=यह फोन बजे?, G.A.natReady()=लॉगिन/सेटिंग आ गई */
+G._natOn=false;G._nBusy=0;
+G.nsync=async function(){const P=G.A.nat&&G.A.nat();if(!P||!P.sirenSync||G._nBusy)return null;if(G.A.natReady&&!G.A.natReady())return null;
+  G._nBusy=1;try{const on=!!(G.A.natOn&&G.A.natOn())&&!(G.A.sirenOn&&!G.A.sirenOn()),d=day();
+    const r=await P.sirenSync({on,name:(G.A.who&&G.A.who())||"",wins:G.wins().map(w=>w[0]+"-"+w[1]).join(","),d,st:JSON.stringify(G.st(d)),fg:!document.hidden});
+    G._natOn=on&&!!r;if(!r)return null;
+    if(r.d===d){try{const m=JSON.parse(r.st||"{}");if(m&&typeof m==="object")save(d,m)}catch(e){}}
+    let ev=[];try{ev=JSON.parse(r.ev||"[]")}catch(e){}for(const e of ev){try{G.log(e.ev,{h:e.h,ts:e.ts,d:e.d})}catch(_){}}
+    if(r.open!=null&&r.open>=0){G.close();setTimeout(()=>{try{G.A.openCount&&G.A.openCount()}catch(_){}},300)}
+    if(on&&r.battery===false&&!LS.get("gtk_bat")&&P.sirenBattery){LS.set("gtk_bat","1");try{await P.sirenBattery()}catch(e){}}
+    return r}catch(e){console.warn("gtk nat",e);return null}finally{G._nBusy=0}};
 /* हर घंटे का अनजान पल: 5–50 मिनट (Math.random — पहले से कोई नहीं जान सकता), घंटे में पहली बार देखते ही तय */
 G.plan=function(d,h,st){if(!st[h])st[h]={due:hStart(d,h)+(5+Math.floor(Math.random()*46))*60000,snz:0,rung:0,done:0};return st[h]};
-G.markDone=function(){const d=day(),st=G.st(d),H=new Date().getHours();G.hours().forEach(h=>{if(h<=H){const x=G.plan(d,h,st);x.done=1}});save(d,st);G.close(true)};
+G.markDone=function(){const d=day(),st=G.st(d),H=new Date().getHours();G.hours().forEach(h=>{if(h<=H){const x=G.plan(d,h,st);x.done=1;x.act=Date.now()}});save(d,st);G.close(true);G.nsync()};
 G.tick=function(force){try{
-  if(!G.A.canRing||!G.A.canRing())return false;if(G.A.sirenOn&&!G.A.sirenOn())return false;if(document.getElementById("gtkSiren"))return false;
+  if(!G.A.canRing||!G.A.canRing())return false;if(G.A.sirenOn&&!G.A.sirenOn())return false;if(document.getElementById("gtkSiren"))return false;if(document.hidden&&G._natOn)return false;/* ऐप पीछे हो तो फोन की सेवा बजाती है */
   const d=day(),now=Date.now(),H=new Date().getHours(),st=G.st(d),counts=G.A.counts?G.A.counts(d):[];let ring=null;
   for(const h of G.hours()){if(h>H)break;const s0=hStart(d,h);if(now-s0>180*60000||(now-s0>100*60000&&!(st[h]&&st[h].rung&&!st[h].done)))continue;
     const x=G.plan(d,h,st);if(x.done)continue;
@@ -151,7 +162,7 @@ G.tick=function(force){try{
     if(counts.some(c=>c.ts>=s0&&(c.ts<s0+36e5||(x.first&&c.ts>=x.first)))){x.done=1;continue}
     if(force||now>=x.due){ring={h,x};break}}
   save(d,st);if(!ring)return false;G.ring(d,ring.h,st);return true}catch(e){console.warn("gtk tick",e);return false}};
-G.ring=function(d,h,st){const x=st[h];x.rung=(x.rung||0)+1;if(!x.first)x.first=Date.now();save(d,st);const snd=G.snd();G.log("ring",{h,snd});
+G.ring=function(d,h,st){const x=st[h];x.rung=(x.rung||0)+1;if(!x.first)x.first=Date.now();x.act=Date.now();save(d,st);const snd=G.snd();G.log("ring",{h,snd});
   const can=(x.snz||0)<2,who=(G.A.who&&G.A.who())||"";
   const el=document.createElement("div");el.id="gtkSiren";el.className="gtk-siren";el.setAttribute("role","alertdialog");el.setAttribute("aria-label","गल्ला गिनने का सायरन");el.dataset.h=h;
   el.innerHTML=`<div class="gtk-sbox"><div class="gtk-pulse">🚨</div><b>गल्ला गिनने का समय!</b>
@@ -161,18 +172,18 @@ G.ring=function(d,h,st){const x=st[h];x.rung=(x.rung||0)+1;if(!x.first)x.first=D
     <button type="button" class="gtk-mute" data-gtkmute>🔇 आवाज़ बंद</button>
     <details class="gtk-sd"><summary>🔊 आवाज़ बदलें</summary>${G.sndHTML()}</details></div>`;
   document.body.appendChild(el);G.play(snd,60);
-  G._nr=setTimeout(()=>{const e=document.getElementById("gtkSiren");if(!e)return;G.log("nores",{h});const s2=G.st(d);if(s2[h]){s2[h].due=Date.now()+5*60000;save(d,s2)}G.close()},60000);return el};
+  G._nr=setTimeout(()=>{const e=document.getElementById("gtkSiren");if(!e)return;G.log("nores",{h});const s2=G.st(d);if(s2[h]){s2[h].due=Date.now()+5*60000;s2[h].act=Date.now();save(d,s2)}G.close();G.nsync()},60000);return el};
 G.close=function(){clearTimeout(G._nr);G.stop();const e=document.getElementById("gtkSiren");if(e)e.remove()};
 document.addEventListener("click",e=>{const t=e.target;if(!t||!t.closest)return;let b;
   if((b=t.closest("[data-gtksnd]"))){LS.set("gtk_snd",b.dataset.gtksnd);document.querySelectorAll("[data-gtksnd]").forEach(z=>z.setAttribute("aria-pressed",String(z.dataset.gtksnd===b.dataset.gtksnd)));G.play(b.dataset.gtksnd,2.5);return}
   const box=document.getElementById("gtkSiren");
   if(box&&t.closest("[data-gtkmute]")){G.stop();return}
-  if(box&&t.closest("[data-gtksnz]")){const d=day(),h=+box.dataset.h,st=G.st(d),x=G.plan(d,h,st);x.snz=(x.snz||0)+1;x.due=Date.now()+(20+Math.floor(Math.random()*5))*60000;save(d,st);G.log("snz",{h});G.close();
+  if(box&&t.closest("[data-gtksnz]")){const d=day(),h=+box.dataset.h,st=G.st(d),x=G.plan(d,h,st);x.snz=(x.snz||0)+1;x.due=Date.now()+(20+Math.floor(Math.random()*5))*60000;x.act=Date.now();save(d,st);G.log("snz",{h});G.close();G.nsync();
     try{typeof toast==="function"&&toast("⏰ ठीक है — 20 मिनट में फिर याद आएगा")}catch(_){}return}
-  if(box&&t.closest("[data-gtkgo]")){const d=day(),h=+box.dataset.h,st=G.st(d),x=G.plan(d,h,st);x.due=Date.now()+10*60000;save(d,st);G.log("go",{h});G.close();try{G.A.openCount&&G.A.openCount()}catch(_){}return}
+  if(box&&t.closest("[data-gtkgo]")){const d=day(),h=+box.dataset.h,st=G.st(d),x=G.plan(d,h,st);x.due=Date.now()+10*60000;x.act=Date.now();save(d,st);G.log("go",{h});G.close();G.nsync();try{G.A.openCount&&G.A.openCount()}catch(_){}return}
   if((b=t.closest("[data-gtk7]"))){const c=b.closest("[data-gtkcard]");if(c)G.week(c);return}});
-document.addEventListener("visibilitychange",()=>{if(!document.hidden)setTimeout(()=>G.tick(),1500)});
-setInterval(()=>G.tick(),20000);
+document.addEventListener("visibilitychange",()=>{G.nsync().finally(()=>{if(!document.hidden)setTimeout(()=>G.tick(),1500)})});
+setInterval(()=>{G.nsync().finally(()=>G.tick())},20000);
 
 const css=document.createElement("style");css.textContent=`
 .gtk-card{margin:10px 0 4px;padding:10px;border:1px solid #e5e7eb;border-radius:14px;background:#fff;color:#0f172a}

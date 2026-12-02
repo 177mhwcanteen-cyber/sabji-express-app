@@ -83,6 +83,17 @@ async def main():
         await pg.locator(".gtk-card").screenshot(path=os.path.join(SHOTS, "gtk-chart.png"))
         await pg.locator(".rasta").screenshot(path=os.path.join(SHOTS, "rasta.png"))
         await pg.evaluate("S.isOwner=false")
+        # 📱 02-12: ऐप बंद हो तब भी सायरन — फोन की सेवा से योजना/घटनाएँ मिलना (नकली प्लगइन)
+        nat = await pg.evaluate("""(async()=>{const d=today(),calls=[];const before=GTK._demo[d].length;
+          window.SENative={isNative:true,BtPrinter:{sirenSync:async o=>{calls.push(o);const m=JSON.parse(o.st);m["23"]={due:Date.now()+6e5,snz:1,rung:1,done:0,first:Date.now()-6e5,act:Date.now()};
+            return {d,st:JSON.stringify(m),ev:JSON.stringify([{ev:"ring",h:23,ts:Date.now()-6e5,d},{ev:"snz",h:23,ts:Date.now()-5e5,d}]),open:23,battery:true}},sirenBattery:async()=>{}}};
+          GTK.use({natReady:()=>true,natOn:()=>!S.isOwner});await GTK.nsync();await new Promise(r=>setTimeout(r,500));
+          const c=calls[0],st=GTK.st(d),evs=GTK._demo[d].slice(before);
+          S.isOwner=true;await GTK.nsync();const off=calls[1].on;S.isOwner=false;
+          GTK.use({nat:()=>null});return {on:c.on,wins:c.wins,name:c.name,has:!!st["23"]&&st["23"].snz===1,ev:evs.map(e=>e.ev+":"+e.h),sheet:document.querySelectorAll(".gc-grid [data-gcnt]").length,off,natOn:GTK._natOn}})()""")
+        assert nat["on"] is True and nat["wins"] == "0-24" and nat["has"] and nat["ev"] == ["ring:23", "snz:23"] and nat["sheet"] == 7, nat
+        assert nat["off"] is False, "मालिक के फोन पर सेवा बंद"
+        await pg.evaluate("document.querySelector('#sheet').innerHTML=''")
         # खर्चा मिटता नहीं — "हटाया" ठप्पा
         await pg.evaluate("S.isOwner=true;S.kharch=[{id:'k1',what:'चाय',amt:20,mode:'cash',ts:Date.now(),byName:'कमल भाई'}];renderDay()")
         await pg.click('[data-delkh="k1"]'); await pg.click('[data-delkh="k1"]'); await pg.wait_for_timeout(200)

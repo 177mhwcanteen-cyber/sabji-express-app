@@ -318,6 +318,83 @@ public class BtPrinterPlugin extends Plugin {
         call.resolve(o);
     }
 
+    /* ================= 🚨 गल्ला-सायरन (ऐप बंद हो तब भी) — 02-12-2026 ================= */
+    private JSObject sirenOut(org.json.JSONObject st) {
+        JSObject o = new JSObject();
+        android.content.SharedPreferences p = GallaSiren.prefs(getContext());
+        o.put("native", true);
+        o.put("running", GallaSiren.running);
+        o.put("d", GallaSiren.today());
+        o.put("st", st == null ? "{}" : st.toString());
+        o.put("ev", p.getString("ev", "[]"));
+        o.put("open", p.getInt("open", -1));
+        o.put("notif", Build.VERSION.SDK_INT < 33 || getPermissionState("notif") == PermissionState.GRANTED);
+        boolean bat = true;
+        try {
+            android.os.PowerManager pm = (android.os.PowerManager) getContext().getSystemService(Context.POWER_SERVICE);
+            if (pm != null && Build.VERSION.SDK_INT >= 23) bat = pm.isIgnoringBatteryOptimizations(getContext().getPackageName());
+        } catch (Exception ignore) { }
+        o.put("battery", bat);
+        p.edit().putString("ev", "[]").putInt("open", -1).apply();
+        return o;
+    }
+
+    /** JS हर 20 सेकंड: {on, name, wins:"9-14,17-21", d, st(JSON), fg} → मिली-जुली योजना + सेवा की घटनाएँ */
+    @PluginMethod
+    public void sirenSync(PluginCall call) {
+        boolean on = Boolean.TRUE.equals(call.getBoolean("on", false));
+        if (on && Build.VERSION.SDK_INT >= 33 && getPermissionState("notif") != PermissionState.GRANTED
+            && !GallaSiren.prefs(getContext()).getBoolean("askedN", false)) {
+            GallaSiren.prefs(getContext()).edit().putBoolean("askedN", true).apply();
+            requestPermissionForAlias("notif", call, "afterSirNotif");
+            return;
+        }
+        doSiren(call);
+    }
+
+    @PermissionCallback
+    private void afterSirNotif(PluginCall call) { doSiren(call); }
+
+    private void doSiren(PluginCall call) {
+        Context c = getContext();
+        boolean on = Boolean.TRUE.equals(call.getBoolean("on", false));
+        android.content.SharedPreferences.Editor e = GallaSiren.prefs(c).edit();
+        e.putBoolean("on", on);
+        e.putString("name", call.getString("name", ""));
+        String w = call.getString("wins", "");
+        if (w != null && w.length() > 0) e.putString("wins", w);
+        if (Boolean.TRUE.equals(call.getBoolean("fg", false))) e.putLong("fg", System.currentTimeMillis());
+        e.apply();
+        org.json.JSONObject js = null;
+        try {
+            String d = call.getString("d", "");
+            if (GallaSiren.today().equals(d)) js = new org.json.JSONObject(call.getString("st", "{}"));
+        } catch (Exception ignore) { }
+        org.json.JSONObject st = GallaSiren.merge(c, js);
+        if (on) { if (!GallaSiren.running) GallaSiren.start(c); }
+        else if (GallaSiren.running || GallaSiren.inst != null) {
+            try { c.stopService(new Intent(c, GallaSiren.class)); } catch (Exception ignore) { }
+        }
+        call.resolve(sirenOut(st));
+    }
+
+    /** बैटरी-बचत से छूट (वरना कुछ फोन बंद ऐप की सेवा रोक देते हैं) */
+    @PluginMethod
+    public void sirenBattery(PluginCall call) {
+        try {
+            Intent it = new Intent(android.provider.Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, Uri.parse("package:" + getContext().getPackageName()));
+            it.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            getActivity().startActivity(it);
+        } catch (Exception ex) {
+            try {
+                Intent it = new Intent(android.provider.Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS);
+                it.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                getActivity().startActivity(it);
+            } catch (Exception ignore) { }
+        }
+        call.resolve();
+    }
+
     @PluginMethod
     public void openLocationSettings(PluginCall call) {
         try {

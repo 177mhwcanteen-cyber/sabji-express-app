@@ -23,3 +23,13 @@
 ## आगे (⏳)
 - ऐप बंद हो तब भी सायरन → 177 वाली `OrderRingService` जैसी नेटिव सेवा (नया APK)।
 - गल्ला-खिड़कियाँ मालिक ऐप से बदल सकें (अभी settings में `gcWin` सीधा)।
+
+## 📱 ऐप बंद हो तब भी सायरन (02-12-2026 रात, नया APK)
+- Android सेवा `GallaSiren.java` (foreground, specialUse) + `GallaSiren$Act` (⏰/🔇 बटन, AlarmManager जगाना) + `GallaSiren$Boot` (फोन चालू होने पर)।
+- JS ↔ सेवा: `GTK.nsync()` हर 20 सेकंड और ऐप आगे-पीछे होते ही → `BtPrinter.sirenSync({on,name,wins:"9-14,17-21",d,st,fg})`;
+  सेवा दोनों योजनाएँ मिलाती है (done = कोई भी, snz/rung = ज़्यादा, due = जिसका `act` नया) और अपनी घटनाएँ (`ring/snz/nores/go`, `nat:1`) लौटाती है → `gtrk.log` में असली समय (`ts`) से।
+- ऐप सामने (fg, 50 सेकंड) = ऐप बजाता है; पीछे/बंद = सेवा (अलार्म-धारा, साइलेंट में भी, 60 सेकंड, फिर 5 मिनट बाद)। ऐप पीछे हो तो JS नहीं बजाता (`G._natOn`)।
+- "💵 अभी गिनें" → MainActivity (`gsirGo`) → `GallaSiren.go` → अगली sync में `open` → गिनती की खिड़की। गिनती हो = `GTK.markDone` → सेवा को done।
+- मालिक: `natOn` = !S.isOwner → on:false → सेवा बंद। पहली बार बैटरी-बचत से छूट माँगता है (`sirenBattery`, `gtk_bat`)।
+- 177 में `G.A.nat` नहीं — वहाँ अपना OrderRingService है; se-gtk.js दोनों में एक-सी।
+- जाँच: tests/galla.py (नकली प्लगइन)। Java CI में बनती है (यहाँ Android SDK नहीं)।
