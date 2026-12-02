@@ -348,10 +348,12 @@ async def main():
         rt = await pg.evaluate("(()=>{const b={no:'SE-TEST01',date:today(),ts:Date.now(),mode:'inst',partyName:'177 MH कैंटीन',byName:'कमल भाई',lines:[{id:'pyaj',name:'प्याज',unit:'kg',qty:5,rate:60,board:60,cost:0,amt:300}]};SB.instReprice(b);return SB.instText(b,SB.peopleFor('177 MH कैंटीन')[0])})()")
         assert "मनोज" in rt and "₹43.3" in rt and "बेचना *₹60*" in rt, rt
         print(rt)
-        # पूरा संस्था बिल: चुनते समय ₹60, चालान पर खरीद भाव ₹51.34, QR नहीं, लोगों को रिपोर्ट बटन
+        # पूरा संस्था बिल: चुनते समय भी खरीद भाव (02-12), चालान पर खरीद भाव, QR नहीं, लोगों को रिपोर्ट बटन
         await pg.evaluate("setMode('inst');S.inst='मारवाड़ रसोई (होटल)';renderBill();renderCart()")
         await pg.click('[data-item="aloo"]'); await pg.fill("#qIn", "2"); await pg.click("[data-add]"); await pg.wait_for_timeout(200)
-        assert await pg.evaluate("S.cart[0].rate") == 21
+        # 02-12 (विक्रम जी): संस्था मोड में चुनते समय भी खरीद भाव (पहले ₹21 बिक्री भाव दिखता था)
+        cr = await pg.evaluate("[S.cart[0].rate,SF.costOf(item('aloo'))]")
+        assert cr[0] == cr[1] and cr[0] < 21, cr
         await pg.click("#cartbtn"); await pg.wait_for_selector("#sheet .pp-ch"); await pg.wait_for_timeout(500)
         await pg.screenshot(path=f"{SHOTS}/23-inst-challan.png", full_page=True)
         assert not await pg.query_selector("#sheet #ppqr") and not await pg.query_selector("#sheet .pp-nut"), "no QR / nutrition on challan"

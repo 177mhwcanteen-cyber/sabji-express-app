@@ -58,6 +58,7 @@ async def main():
         await pg.click("[data-gtksnz]"); await pg.wait_for_timeout(100)
         st = await pg.evaluate(f"(()=>{{const s=GTK.st(today()),h={sh};return [s[h].snz,Math.round((s[h].due-Date.now())/60000)]}})()")
         assert st[0] == 1 and 19 <= st[1] <= 25, st
+        await pg.evaluate(f"(()=>{{const d=today(),s=GTK.st(d);GTK.hours().forEach(h=>{{if(h!=={sh}){{const x=GTK.plan(d,h,s);x.done=1}}}});localStorage.setItem('gtk_st_'+d,JSON.stringify(s))}})()")
         assert await pg.evaluate("GTK.tick()") is False, "20 मिनट से पहले फिर नहीं"
         await pg.evaluate("GTK.tick(true)"); await pg.click("[data-gtksnz]"); await pg.evaluate("GTK.tick(true)"); await pg.wait_for_timeout(100)
         assert await pg.locator("#gtkSiren [data-gtksnz]").count() == 0 and "2 बार टाल" in await pg.inner_text("#gtkSiren"), "घंटे में 2 बार से ज़्यादा नहीं टलता"

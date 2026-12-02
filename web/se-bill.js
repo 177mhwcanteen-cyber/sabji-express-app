@@ -123,7 +123,7 @@ SB.udharHTML=function(){
   const nos=L.filter(b=>!b.udSent).length,fl=L.filter(b=>b.udChk&&(b.udChk.over||b.udChk.stale)).length;
   return `<div class="card2" style="border:2px solid var(--chili)"><h3>📒 आज का उधार — जाँच (${L.length} बिल · ${rs(r2(L.reduce((a,b)=>a+num(b.pay.udhar),0)))})</h3>
   ${nos||fl?`<p class="ud-w" style="margin:0 0 6px">${nos?nos+" बिल की पर्ची ग्राहक को नहीं गई":""}${nos&&fl?" · ":""}${fl?fl+" बिल सीमा/पुराने बकाये के बाद भी दिए":""}</p>`:""}
-  ${L.map(b=>{const c=b.udChk||{};return `<div class="creq-row"><div><b>${esc(b.partyName||"")} · ${rs(b.pay.udhar)}</b><span class="note">${esc(b.no)} · ${ftime(b.ts)} · बिल ${esc(b.byName||"")}${c.after!=null?" · अब बाकी "+rs(c.after):""}</span>
+  ${L.map(b=>{const c=b.udChk||{};return `<div class="creq-row" data-sxob="${esc(b.no)}" data-sxd="${esc(b.date||"")}" role="button" tabindex="0" style="cursor:pointer"><div><b>${esc(b.partyName||"")} · ${rs(b.pay.udhar)}</b><span class="note">${esc(b.no)} · ${ftime(b.ts)} · बिल ${esc(b.byName||"")}${c.after!=null?" · अब बाकी "+rs(c.after):""}</span>
     <span>${b.udSent?"✅ पर्ची गई":"❌ पर्ची नहीं गई"}${c.over?" · ⚠ सीमा "+rs(c.lim)+" पार":""}${c.stale?" · ⚠ "+(c.days||"")+" दिन से जमा नहीं":""}${c.newPh?" · 📱 नंबर अभी डाला":""}</span>${c.why?`<span>📝 ${esc(c.why)}</span>`:""}</div></div>`}).join("")}</div>`;
 };
 /* सेव होते ही: अलग रसीद वाली स्क्रीन नहीं — सीधे खाली बिलिंग, संदेश + बीप + कंपन; उधार हो तो सिर्फ़ "पर्ची भेजें" की छोटी पट्टी */
