@@ -32,7 +32,7 @@ async def main():
         # 🔝 ट्रे
         await pg.evaluate("""(()=>{S.tab='bill';showTab();const L=S.items.filter(i=>i.active!==false&&+i.sale>0).slice(0,2);window._t=L;quickAdd(L[0],1)})()"""); await pg.wait_for_timeout(250)
         await pg.evaluate("quickAdd(_t[1],1)"); await pg.wait_for_timeout(250)
-        t = await pg.evaluate("[...document.querySelectorAll('#ctray .ctr')].map(x=>[x.classList.contains('big'),S.cart[+x.dataset.cti].id])")
+        t = await pg.evaluate("[...document.querySelectorAll('#ctray .ctr')].map(x=>[x.classList.contains('ctbig'),S.cart[+x.dataset.cti].id])")
         ok(len(t) == 2 and t[0][0] and t[0][1] == await pg.evaluate("_t[1].id") and not t[1][0], "ट्रे: आख़िरी जोड़ा सबसे ऊपर बड़ा " + str(t))
         await pg.screenshot(path=os.path.join(SHOTS, "k-tray.png"))
         await pg.evaluate("S.cart=[];renderCart&&renderCart()")
