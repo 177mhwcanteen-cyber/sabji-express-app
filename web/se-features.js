@@ -1551,26 +1551,67 @@ SF.pendBills=()=>(S.dayBills||[]).filter(b=>b.settled===false&&!b.cancelled&&b.m
 SF.gcSave=async function(float,counted){const d=S.billsDate,c=cashCalc(d),fl=float==null?c.float:float;
   const expected=r2(fl+c.cashSale+c.jamaCash+c.gIn-c.khCash-c.gOut),ts=Date.now();
   const hist=((S.close&&S.close.hist)||SF.gcHist()).slice();
-  const h=counted!=null?{ts,counted,expected,diff:r2(counted-expected),by:S.uid||"",byName:biller(),pend:SF.pendBills().length}:null;if(h)hist.push(h);
+  /* 02-12: नोट-वार गिनती (n) + उस पल का हिस्सा-हिसाब (c) — "💸 पैसे का रास्ता" इसी से (दो गिनतियों के बीच पैसा कहाँ गया) */
+  const nt=SF._gcNotes||null;SF._gcNotes=null;
+  const h=counted!=null?{ts,counted,expected,diff:r2(counted-expected),by:S.uid||"",byName:biller(),pend:SF.pendBills().length,
+    c:{f:r2(fl),s:c.cashSale,j:c.jamaCash,k:c.khCash,i:c.gIn,o:c.gOut},...(nt?{n:nt}:{})}:null;if(h)hist.push(h);
   const doc={float:fl,counted,expected,diff:counted==null?null:r2(counted-expected),ts,by:S.uid||"",byName:biller(),hist};
   /* 28-11: पहले पूरा doc (hist समेत) दोबारा लिखा जाता था — फोन में पुरानी गिनतियाँ अभी लोड न हुई हों तो सर्वर की पिछली गिनतियाँ मिट जातीं। अब नई गिनती arrayUnion से जुड़ती है */
-  if(!S.demo){const F=firebase.firestore.FieldValue,{hist:_h,...top}=doc;await S.db.doc("days/"+d+"/meta/close").set({...top,...(h?{hist:F.arrayUnion(h)}:{})},{merge:true})}S.close=doc;try{localStorage.setItem("se_gc_"+d,String(ts))}catch(e){}return doc};
+  if(!S.demo){const F=firebase.firestore.FieldValue,{hist:_h,...top}=doc;await S.db.doc("days/"+d+"/meta/close").set({...top,...(h?{hist:F.arrayUnion(h)}:{})},{merge:true})}S.close=doc;try{localStorage.setItem("se_gc_"+d,String(ts))}catch(e){}if(h&&window.GTK&&d===today()){try{GTK.markDone()}catch(e){}}return doc};
 SF.gcPendHTML=function(){const P=SF.pendBills();if(!P.length)return "";
   return `<div class="ud-w" style="margin:4px 0 8px">⏳ ${P.length} बिल का भुगतान अभी बाकी है${S.isOwner?" ("+rs(P.reduce((a,b)=>a+num(b.total),0))+")":""} — पहले इन्हें सेटल करें, फिर गल्ला गिनें:
     <div class="seg" style="margin-top:4px">${P.slice(0,6).map(b=>`<button class="chip" data-sbopen="${esc(b.no)}">${esc(b.partyName||"ग्राहक")} · ${ftime(b.ts)}</button>`).join("")}</div></div>`};
 SF.gcOwnerHTML=function(){if(!S.isOwner)return "";const H=SF.gcHist(),ev=SF.gcEvery();
   return `<div class="gc-own"><b>⏱️ आज की गिनतियाँ (${H.length})</b>${H.length?H.slice().reverse().map(h=>`<div class="stkmeta"><span>${ftime(h.ts)} · ${esc(h.byName||"")}${h.pend?` · <small class="note">⏳ ${h.pend} बिल बाकी थे</small>`:""}<br><small class="note">गिना ${rs(h.counted)} · होना चाहिए ${rs(h.expected)}</small></span><b>${diffPill(h.diff)}</b></div>`).join(""):'<p class="note" style="margin:2px 0">अभी कोई गिनती नहीं</p>'}
-  <div class="seg" style="margin:6px 0 0"><span class="note" style="align-self:center">साथी को याद:</span>${[[1,"हर घंटे"],[2,"हर 2 घंटे"],[3,"हर 3 घंटे"],[0,"बंद"]].map(([v,l])=>`<button class="chip" data-gcev="${v}" aria-pressed="${ev===v}">${l}</button>`).join("")}</div></div>`};
+  <div class="seg" style="margin:6px 0 0"><span class="note" style="align-self:center">🚨 अचानक सायरन (${SF.gcWinTxt()}):</span>${[[1,"चालू"],[0,"बंद"]].map(([v,l])=>`<button class="chip" data-gcsir="${v}" aria-pressed="${SF.sirenOn()===!!v}">${l}</button>`).join("")}</div>
+  ${SF.sirenOn()?'<p class="note" style="margin:2px 0 0">हर घंटे एक अनजान पल पर साथी के फोन पर सायरन — वह 20 मिनट तक (घंटे में 2 बार) टाल सकता है। आपके फोन पर कोई आवाज़ नहीं।</p>':`<div class="seg" style="margin:6px 0 0"><span class="note" style="align-self:center">साथी को याद:</span>${[[1,"हर घंटे"],[2,"हर 2 घंटे"],[3,"हर 3 घंटे"],[0,"बंद"]].map(([v,l])=>`<button class="chip" data-gcev="${v}" aria-pressed="${ev===v}">${l}</button>`).join("")}</div>`}
+  ${window.GTK?GTK.cardHTML(S.billsDate,true):""}${SF.rastaHTML()}</div>`};
+/* 🚨 02-12 (विक्रम जी): सुबह 9–2, शाम 5–9 हर घंटे अचानक सायरन — settings/main.gcSiren (चालू/बंद), gcWin [[9,14],[17,21]] */
+SF.sirenOn=()=>!(S.settings&&S.settings.gcSiren===false);
+SF.gcWin=()=>{const w=S.settings&&S.settings.gcWin;return Array.isArray(w)&&w.length&&w.every(x=>Array.isArray(x)&&x.length===2)?w:[[9,14],[17,21]]};
+SF.gcWinTxt=()=>SF.gcWin().map(([f,t])=>(window.GTK?GTK.hh(f)+"–"+GTK.hh(t):f+"–"+t)).join(", ");
+/* 💸 पैसे का रास्ता — हर दो गिनतियों के बीच: नकद बिक्री, उधार जमा, खर्च/खरीद (गल्ले से), गल्ले में आया/निकाला → होना चाहिए बदलाव बनाम असल */
+SF.rastaHTML=function(){if(!S.isOwner)return "";const H=SF.gcHist().filter(h=>h.c);if(!H.length)return "";
+  const pn=t=>esc(t||"");const ev=[];
+  (S.kharch||[]).forEach(k=>{if(k.mode!=="upi"&&k.ts)ev.push({ts:k.ts,t:"💸 "+pn(k.what),a:-num(k.amt),by:k.byName})});
+  livePurch().filter(p=>p.pay==="galla"&&num(p.paid)>0&&p.ts).forEach(p=>ev.push({ts:p.ts,t:"🥬 खरीद · "+pn(p.supName),a:-num(p.paid),by:p.byName}));
+  (S.supPay||[]).filter(x=>x.mode==="galla"&&x.date===S.billsDate&&x.ts).forEach(x=>ev.push({ts:x.ts,t:"🏪 बाकी चुकाया · "+pn(x.supName),a:-num(x.amt),by:x.byName}));
+  SF.glLog().forEach(g=>ev.push({ts:g.ts,t:(g.kind==="in"?"📥 ":"📤 ")+pn(g.why)+(g.note?" · "+pn(g.note):""),a:g.kind==="in"?num(g.amt):-num(g.amt),by:g.byName}));
+  let prev={ts:0,counted:H[0].c.f,c:{f:H[0].c.f,s:0,j:0,k:0,i:0,o:0}};const rows=[];
+  H.forEach(h=>{const a=prev.c,b=h.c,sale=r2(b.s-a.s),jama=r2(b.j-a.j),kh=r2(b.k-a.k),gi=r2(b.i-a.i),go=r2(b.o-a.o),should=r2(sale+jama+gi-kh-go),real=r2(h.counted-prev.counted),gap=r2(real-should);
+    const E=ev.filter(e=>e.ts>prev.ts&&e.ts<=h.ts);
+    rows.push(`<div class="rasta-r${Math.abs(gap)>5?" bad":""}"><div class="rasta-h"><b>${prev.ts?ftime(prev.ts):"सुबह"} → ${ftime(h.ts)}</b><span>${esc(h.byName||"")}</span>${Math.abs(gap)>5?`<em>${gap<0?"🚨 "+rs(-gap)+" कम":"+"+rs(gap)+" ज़्यादा"}</em>`:"<em class=ok>✓ मिला</em>"}</div>
+      <div class="rasta-g"><span>🧾 नकद बिक्री <b>+${rs(sale)}</b></span>${jama?`<span>💰 उधार जमा <b>+${rs(jama)}</b></span>`:""}${kh?`<span>💸 खर्च/खरीद <b>−${rs(kh)}</b></span>`:""}${gi?`<span>📥 आया <b>+${rs(gi)}</b></span>`:""}${go?`<span>📤 निकाला <b>−${rs(go)}</b></span>`:""}
+      <span>होना चाहिए बदलाव <b>${should>=0?"+":"−"}${rs(Math.abs(should))}</b></span><span>असल बदलाव <b>${real>=0?"+":"−"}${rs(Math.abs(real))}</b></span></div>
+      ${E.length?`<div class="rasta-e">${E.map(e=>`<span>${ftime(e.ts)} ${e.t} <b>${e.a<0?"−":"+"}${rs(Math.abs(e.a))}</b>${e.by?" · "+esc(e.by):""}</span>`).join("")}</div>`:""}
+      ${h.n?`<div class="rasta-n">🪙 ${[...GC_N.map(String),"coin"].filter(k=>h.n[k]).map(k=>k==="coin"?"सिक्के "+rs(h.n[k]):"₹"+k+"×"+h.n[k]).join(" · ")}${h.n.typed!=null?" · (कुल हाथ से "+rs(h.n.typed)+")":""}</div>`:""}</div>`);prev=h});
+  return `<details class="rasta" open><summary>💸 पैसे का रास्ता — हर गिनती के बीच पैसा कहाँ गया</summary>${rows.reverse().join("")}<p class="note" style="margin:4px 0 0">दिन बदलें (ऊपर तारीख) तो उस दिन का रास्ता। पुरानी (02-12 से पहले की) गिनतियों में यह हिसाब नहीं था।</p></details>`};
+/* 📊 साझा पहरा-मॉड्यूल (web/se-gtk.js) से जुड़ाव */
+SF.gcCounts=(d)=>d===S.billsDate?SF.gcHist().map(h=>({ts:h.ts,amt:h.counted,by:h.byName,exp:h.expected,diff:h.diff})):[];
+if(window.GTK)GTK.use({app:"sabji",wins:()=>SF.gcWin(),who:()=>biller(),openCount:()=>SF.gcSheet(),sirenOn:()=>SF.sirenOn(),
+  canRing:()=>!S.isOwner&&!!(S.db||S.demo)&&!!biller()&&S.billsDate===today(),
+  counts:d=>{if(d===S.billsDate)return SF.gcCounts(d);const c=(SF._gcOld||{})[d];return c||[]},
+  countsAsync:async d=>{if(d===S.billsDate)return SF.gcCounts(d);if(S.demo||!S.db)return [];const x=(SF._gcOld||(SF._gcOld={}));if(x[d])return x[d];
+    try{const s=await S.db.doc("days/"+d+"/meta/close").get();const c=s.exists?s.data():{};const h=(c.hist||[]).slice();if(!h.length&&c.counted!=null&&c.counted!=="")h.push({ts:c.ts,counted:c.counted,byName:c.byName});
+      x[d]=h.map(h=>({ts:h.ts,amt:num(h.counted),by:h.byName,diff:h.diff}))}catch(e){x[d]=[]}return x[d]}});
+const GC_N=[500,200,100,50,20,10];
 SF.gcSheet=function(){$("#sheet").innerHTML=`<div class="scrim" data-close><div class="sheet px" role="dialog" aria-label="गल्ला गिनती"><div class="grab"></div>
-  <div class="sh-head"><div><h3>💵 गल्ला गिनें</h3><span class="note">नोट और सिक्के गिनकर कुल रकम लिखें — बस इतना</span></div><button class="x" data-close aria-label="बंद करें">✕</button></div>
-  ${SF.gcPendHTML()}<label class="fld">अभी गल्ले में कुल ₹<input class="inp" id="gcIn" inputmode="decimal" autocomplete="off" placeholder="जैसे 2350"></label>
-  <button class="big" data-gcsave>✓ गिनती सेव करें</button></div></div>`;const f=$("#gcIn");if(f)f.focus();
+  <div class="sh-head"><div><h3>💵 गल्ला गिनें</h3><span class="note">हर नोट कितने हैं, गिनकर लिखें — कुल अपने-आप बनेगा</span></div><button class="x" data-close aria-label="बंद करें">✕</button></div>
+  ${SF.gcPendHTML()}<div class="gc-grid">${GC_N.map(v=>`<label class="gc-row"><span class="gc-n">₹${v}</span><span class="gc-x">×</span><input class="inp" data-gcnt="${v}" inputmode="numeric" placeholder="0" aria-label="₹${v} के कितने नोट"><b data-gcr="${v}"></b></label>`).join("")}
+  <label class="gc-row"><span class="gc-n">🪙 सिक्के / खुले</span><span class="gc-x">₹</span><input class="inp" data-gcnt="coin" inputmode="decimal" placeholder="0" aria-label="सिक्के और खुले कुल रुपये"><b data-gcr="coin"></b></label></div>
+  <label class="fld">अभी गल्ले में कुल ₹<input class="inp" id="gcIn" inputmode="decimal" autocomplete="off" placeholder="ऊपर नोट गिनें या सीधा कुल लिखें"></label>
+  <button class="big" data-gcsave>✓ गिनती सेव करें</button>${window.GTK?GTK.sndHTML():""}</div></div>`;
+  const first=document.querySelector("[data-gcnt='500']");if(first)first.focus();
+  const sum=()=>{let t=0,any=0;const n={};GC_N.forEach(v=>{const k=num((document.querySelector(`[data-gcnt="${v}"]`)||{}).value);if(k>0){n[v]=k;any=1}t+=v*k;const r=document.querySelector(`[data-gcr="${v}"]`);if(r)r.textContent=k>0?rs(v*k):""});
+    const co=num((document.querySelector('[data-gcnt="coin"]')||{}).value);if(co>0){n.coin=r2(co);any=1}t+=co;return {t:r2(t),n:any?n:null}};
+  $("#sheet").oninput=e=>{if(!e.target.dataset||e.target.dataset.gcnt==null)return;const x=sum();const f=$("#gcIn");if(f&&x.n)f.value=x.t};
   $("#sheet").onclick=async e=>{if(e.target.matches("[data-close]")){closeSheet();return}
-    if(e.target.closest("[data-gcsave]")){const v=String(($("#gcIn")||{}).value||"").trim();if(v===""){toast("गल्ले की रकम लिखें");return}
+    if(e.target.closest("[data-gcsave]")){const v=String(($("#gcIn")||{}).value||"").trim();if(v===""){toast("नोट गिनें या गल्ले की कुल रकम लिखें");return}
       if(!biller()){openBiller(SF.gcSheet);return}
-      try{await SF.gcSave(null,r2(num(v)));closeSheet();toast("✓ गिनती सेव हुई — धन्यवाद 🙏");if(S.tab==="day")renderDay()}catch(x){toast("सेव नहीं हुआ — इंटरनेट देखें")}}}};
+      const x=sum();SF._gcNotes=x.n&&Math.abs(x.t-r2(num(v)))<0.01?x.n:(x.n?{...x.n,typed:r2(num(v))}:null);
+      try{await SF.gcSave(null,r2(num(v)));closeSheet();toast("✓ गिनती सेव हुई — धन्यवाद 🙏");if(S.tab==="day")renderDay()}catch(x2){toast("सेव नहीं हुआ — इंटरनेट देखें")}}}};
 SF.gcNag=function(force){
-  if(S.isOwner||(!S.db&&!S.demo)||!biller()||S.billsDate!==today())return false;const ev=SF.gcEvery();if(!ev&&!force)return false;
+  if(S.isOwner||(!S.db&&!S.demo)||!biller()||S.billsDate!==today())return false;if(!force&&SF.sirenOn())return false;/* 02-12: सायरन चालू हो तो पुरानी याद नहीं (दोहरी नहीं) */const ev=SF.gcEvery();if(!ev&&!force)return false;
   const h=new Date().getHours();if(!force&&(h<9||h>=22))return false;
   if(document.querySelector("#sheet .scrim")||document.getElementById("gcNag")||document.getElementById("buyNag"))return false;
   const H=SF.gcHist(),lastC=H.length?H[H.length-1].ts:0;let lastN=0;try{lastN=+localStorage.getItem("se_gcn_"+today())||0}catch(e){}
@@ -1582,8 +1623,17 @@ SF.gcNag=function(force){
 document.addEventListener("click",e=>{const t=e.target;if(!t.closest)return;
   const n=t.closest("[data-gcn]");if(n){const el=document.getElementById("gcNag");if(el)el.remove();if(n.dataset.gcn==="go")SF.gcSheet();return}
   if(t.closest("[data-gcopen]")){SF.gcSheet();return}
+  const sr=t.closest("[data-gcsir]");if(sr&&S.isOwner){const x=sr.dataset.gcsir==="1";S.settings.gcSiren=x;saveSetting({gcSiren:x}).then(()=>renderDay());return}
   const v=t.closest("[data-gcev]");if(v&&S.isOwner){const x=+v.dataset.gcev;S.settings.gcEvery=x;saveSetting({gcEvery:x}).then(()=>renderDay());return}});
 setInterval(()=>{try{SF.gcNag()}catch(e){}},5*60000);
+{const st=document.createElement("style");st.textContent=`
+.gc-grid{display:grid;gap:6px;margin:4px 0 8px}.gc-row{display:grid;grid-template-columns:92px 18px 1fr 76px;align-items:center;gap:6px}
+.gc-n{font-weight:800;font-size:16px;color:inherit}.gc-x{color:#94a3b8;text-align:center}.gc-row .inp{min-height:44px;font-size:18px;text-align:center}.gc-row b{text-align:right;font-size:14px;color:inherit}
+.rasta{margin:10px 0 0;border:1px solid #e5e7eb;border-radius:12px;padding:6px 8px;background:#fff;color:#0f172a}.rasta summary{font-weight:800;min-height:34px;display:flex;align-items:center;cursor:pointer}
+.rasta-r{border-top:1px dashed #e5e7eb;padding:7px 0}.rasta-r.bad{background:#fff7ed;margin:0 -8px;padding:7px 8px}
+.rasta-h{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.rasta-h span{color:#64748b;font-size:12.5px}.rasta-h em{margin-left:auto;font-style:normal;font-weight:800;color:#b91c1c;font-size:13px}.rasta-h em.ok{color:#1e3a8a}
+.rasta-g{display:flex;flex-wrap:wrap;gap:3px 10px;font-size:12.5px;margin-top:3px;color:#334155}.rasta-e{display:grid;gap:2px;font-size:12px;color:#475569;margin-top:4px;padding-left:6px;border-left:3px solid #fdba74}
+.rasta-n{font-size:12px;color:#475569;margin-top:3px}`;document.head.appendChild(st)}
 
 /* 📑 दिन का हिसाब (मालिक) — खंड-पट्टी */
 const DSEG=[["sar","📊 सार"],["paisa","💵 पैसा"],["maal","📦 माल"],["ai","🤖 कॉपी·AI"]];

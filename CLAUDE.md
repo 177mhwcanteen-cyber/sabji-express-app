@@ -76,3 +76,4 @@
 - 01-12: `GAJAR2` पैक — नया "ऑरेंज गाजर" (`gajarorange`, ₹70 — भाव बताया नहीं, लाल गाजर जैसा; फोटो web/img/gajarorange.jpg)।
 - 01-12: 🥥 `NARIYAL2` पैक — गाड़ी का नारियल = **हरा नारियल (पानी वाला) ₹60**, नई हरी फोटो; पैक में नया `ren` (नाम `from` मिले तभी बदले, `renLog`)। सूखा नारियल ₹35 सिर्फ़ 177 दुकान में — `docs/NARIYAL-PROMPT-2026-12-01.md`।
 - 01-12 रात: `COST2` पैक — 30-11 की कॉपी के खरीद भाव (29 सामान) → `items.cost`+`lastBuy`; `lastRate` अब ताज़ा `lastBuy` को पुरानी ऐप-खरीद से आगे रखता है (संस्था चालान नए भाव पर)।
+- 02-12: 🚨 **गल्ला-सायरन + 📊 ECharts पहरा-चार्ट + 💸 पैसे का रास्ता** (विक्रम जी) — साझा `web/se-gtk.js` = window.GTK (177 रिपो में भी यही फ़ाइल), सायरन `settings/main.gcSiren`/`gcWin` (9–14, 17–21), 20 मिनट टालना (घंटे में 2), 8 आवाज़ें, नोट-वार गिनती (`hist.n`, `hist.c`), पहरा-लॉग `days/<d>/meta/gtrk.log`, `SF.rastaHTML`; ECharts `web/src/echarts.js` → `lib/echarts.min.js`। ब्योरा `docs/GALLA-SIREN-PROMPT-2026-12-02.md`; जाँच `tests/galla.py`।

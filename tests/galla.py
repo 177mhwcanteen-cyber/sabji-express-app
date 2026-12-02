@@ -32,6 +32,8 @@ async def main():
         assert "आज की गिनतियाँ (2)" in t and "₹10 कम है" in t and "1 बिल का भुगतान अभी बाकी" in t and "हर घंटे" in t, t[:900]
         await pg.screenshot(path=os.path.join(SHOTS, "galla-owner.png"), full_page=True)
         # मालिक: याद हर 2 घंटे
+        assert await pg.locator('[data-gcsir="1"][aria-pressed="true"]').count() == 1, "सायरन डिफ़ॉल्ट चालू"
+        await pg.click('[data-gcsir="0"]'); await pg.wait_for_timeout(200)
         await pg.click('[data-gcev="2"]'); await pg.wait_for_timeout(200)
         assert await pg.evaluate("SF.gcEvery()") == 2
         # कर्मचारी: याद आए, गिनती खिड़की में "होना चाहिए" नहीं
@@ -46,6 +48,40 @@ async def main():
         await pg.evaluate("S.tab='day';showTab()"); await pg.wait_for_timeout(200)
         assert "गिनतियाँ" not in await pg.inner_text("#p-day"), "कर्मचारी को गिनतियों का हिसाब नहीं"
         assert await pg.locator(".qstrip [data-gcopen]").count() == 1
+        # 🚨 02-12: अचानक सायरन — टालना (20 मिनट), फिर "अभी गिनें" → नोट-वार गिनती → घंटा पूरा; पहरा-लॉग में ring/snz/go
+        await pg.evaluate("S.settings.gcSiren=true;S.settings.gcWin=[[0,24]];localStorage.removeItem('gtk_st_'+today());S.close.hist.forEach(x=>x.ts-=3*3600e3);S.close.ts-=3*3600e3")
+        assert await pg.evaluate("SF.gcNag()") is False, "सायरन चालू हो तो पुरानी याद नहीं"
+        assert await pg.evaluate("GTK.tick(true)"); await pg.wait_for_timeout(150)
+        assert await pg.locator("#gtkSiren [data-gtksnz]").count() == 1
+        await pg.screenshot(path=os.path.join(SHOTS, "siren.png"))
+        sh = await pg.evaluate("+document.getElementById('gtkSiren').dataset.h")
+        await pg.click("[data-gtksnz]"); await pg.wait_for_timeout(100)
+        st = await pg.evaluate(f"(()=>{{const s=GTK.st(today()),h={sh};return [s[h].snz,Math.round((s[h].due-Date.now())/60000)]}})()")
+        assert st[0] == 1 and 19 <= st[1] <= 25, st
+        assert await pg.evaluate("GTK.tick()") is False, "20 मिनट से पहले फिर नहीं"
+        await pg.evaluate("GTK.tick(true)"); await pg.click("[data-gtksnz]"); await pg.evaluate("GTK.tick(true)"); await pg.wait_for_timeout(100)
+        assert await pg.locator("#gtkSiren [data-gtksnz]").count() == 0 and "2 बार टाल" in await pg.inner_text("#gtkSiren"), "घंटे में 2 बार से ज़्यादा नहीं टलता"
+        await pg.click("[data-gtkgo]"); await pg.wait_for_timeout(200)
+        assert await pg.locator("#gtkSiren").count() == 0 and await pg.locator(".gc-grid [data-gcnt]").count() == 7
+        await pg.fill('[data-gcnt="500"]', "2"); await pg.fill('[data-gcnt="100"]', "3"); await pg.fill('[data-gcnt="coin"]', "5"); await pg.wait_for_timeout(50)
+        assert await pg.input_value("#gcIn") == "1305"
+        await pg.screenshot(path=os.path.join(SHOTS, "galla-notes.png"))
+        await pg.click("[data-gcsave]"); await pg.wait_for_timeout(200)
+        last = await pg.evaluate("S.close.hist[S.close.hist.length-1]")
+        assert last["counted"] == 1305 and last["n"] == {"500": 2, "100": 3, "coin": 5} and "c" in last, last
+        assert await pg.evaluate("GTK.st(today())[new Date().getHours()].done") == 1 and await pg.evaluate("GTK.tick()") is False
+        evs = await pg.evaluate("GTK._demo[today()].map(e=>e.ev)")
+        assert evs.count("ring") == 3 and evs.count("snz") == 2 and evs.count("go") == 1, evs
+        # मालिक: 📊 पहरा-चार्ट (ECharts) + 💸 पैसे का रास्ता
+        await pg.evaluate("S.isOwner=true;SF.dseg='paisa';S.tab='day';showTab()"); await pg.wait_for_timeout(1800)
+        assert await pg.locator(".gtk-card .gtk-ch canvas").count() >= 1, "ECharts चार्ट नहीं बना"
+        t = await pg.inner_text("#p-day")
+        assert "हर घंटे का पहरा" in t and "पैसे का रास्ता" in t and "टाला 2" in t and "₹500×2" in t, t[:1500]
+        await pg.click("[data-gtk7]"); await pg.wait_for_timeout(1200)
+        assert await pg.locator(".gtk-7 canvas").count() >= 1
+        await pg.locator(".gtk-card").screenshot(path=os.path.join(SHOTS, "gtk-chart.png"))
+        await pg.locator(".rasta").screenshot(path=os.path.join(SHOTS, "rasta.png"))
+        await pg.evaluate("S.isOwner=false")
         # खर्चा मिटता नहीं — "हटाया" ठप्पा
         await pg.evaluate("S.isOwner=true;S.kharch=[{id:'k1',what:'चाय',amt:20,mode:'cash',ts:Date.now(),byName:'कमल भाई'}];renderDay()")
         await pg.click('[data-delkh="k1"]'); await pg.click('[data-delkh="k1"]'); await pg.wait_for_timeout(200)
