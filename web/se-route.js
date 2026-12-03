@@ -1225,7 +1225,10 @@ const NARIYAL2={date:"2026-12-01",flag:"nariyal2",src:"विक्रम जी
 /* 01-12 रात: 30-11 की कॉपी (कमल भाई) के खरीद भाव → items.cost + lastBuy (विक्रम जी: "कल का खरीद भाव परचेस रेट में डालो")।
    kg×भाव से निकाले; केला (कैरेट), पालक/हरा प्याज (वज़न नहीं) नहीं छुए। "बड़ी मिर्च" = मोटी मिर्च। दूसरी "गाजर 2 kg ₹80" = ऑरेंज गाजर ₹40। */
 const COST2={date:"2026-11-30",flag:"cost2",src:"कमल भाई की कॉपी — 30-11-2026 खरीद",cost:{kheera:40,tamatar:17,pyaj:41,aloo:16,bhindi:45,beans:80,sahjan:90,matar:50,baingan:40,adrak:60,harimirch:50,shimla:40,chukandar:40,phoolgobhi:25,pattagobhi:20,amla:40,nimbu:66.67,gajar:45,gajarorange:40,motimirch:35,motamirch:35,makka:35,dhaniya:80,shakarkand:60,mushroom:55,podina:50,amrood:55,mooli:20,lahsun:180}};
-const PACKS=[BOARD,BOARD2,COST1,PHOTO1,COPY1,COPY2,WINTER1,BOARD3,SUPPLY1,CHAT1,CHIKU1,COPY3,TINDA1,COPY4,APPLE1,GAJAR2,NARIYAL2,COST2];
+/* 03-12: 🫛 कच्चा चना (हरा चना, सर्दी पैक का harachana) चालू ₹180/kg + फोटो (विक्रम जी) */
+const CHANA1={date:"2026-12-03",flag:"chana1",src:"विक्रम जी 03-12-2026 (फोटो + भाव)",sale:{harachana:180},on:["harachana"],photo:["harachana"],
+  ren:{harachana:{from:"हरा चना (छोलिया)",name:"कच्चा चना (हरा, छोलिया)",en:"Green Chickpea"}}};
+const PACKS=[BOARD,BOARD2,COST1,PHOTO1,COPY1,COPY2,WINTER1,BOARD3,SUPPLY1,CHAT1,CHIKU1,COPY3,TINDA1,COPY4,APPLE1,GAJAR2,NARIYAL2,COST2,CHANA1];
 SR.BOARD=BOARD;SR.PACKS=PACKS;
 SR.applyBoard=async function(db){
   if(!S.isOwner||S.demo||!db||SR._board)return;SR._board=1;

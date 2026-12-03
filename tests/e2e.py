@@ -39,7 +39,7 @@ async def page(b, mock, users, cfg=True):
     pg = await ctx.new_page()
     pg.on("pageerror", lambda e: errs.append("pageerror: " + str(e)))
     pg.on("console", lambda m: m.type == "error" and errs.append("console: " + m.text))
-    await pg.add_init_script(f"window.__MOCK__={json.dumps(mock)};window.__USERS__={json.dumps(users)};window.print=()=>{{window.__printed=(window.__printed||0)+1}};")
+    await pg.add_init_script(f"window.__MOCK__={json.dumps(mock)};window.__USERS__={json.dumps(users)};window.print=()=>{{window.__printed=(window.__printed||0)+1}};new MutationObserver(()=>{{const e=document.getElementById('gtkSiren');if(e&&!window.__keepSiren)e.remove()}}).observe(document,{{childList:true,subtree:true}});")  # अचानक गल्ला-सायरन (समय पर निर्भर) बीच के क्लिक न रोके — सायरन की जाँच galla.py में
     await pg.route("**/lib/vendor.js", lambda r: r.fulfill(body=MOCK, content_type="application/javascript"))
     await pg.route("**/config.js", lambda r: r.fulfill(body=CFG if cfg else "window.SE_CONFIG={};", content_type="application/javascript"))
     async def up(r):
@@ -134,7 +134,7 @@ async def main():
 
         # ---------- 1) मालिक ----------
         users = {"sabziexpress3600@gmail.com": {"uid": "own", "pw": "secret123"}}
-        pg = await page(b, {"ownerCfg": {"flags": {"board1": 1, "board2": 1, "cost1": 1, "photo1": 1, "copy1": 1, "copy2": 1, "winter1": 1, "board3": 1, "supply1": 1, "chat1": 1, "cheeku1": 1, "copy3": 1, "tinda1": 1, "copy4": 1, "apple1": 1, "gajar2": 1, "cost2": 1}}}, users)
+        pg = await page(b, {"ownerCfg": {"flags": {"board1": 1, "board2": 1, "cost1": 1, "photo1": 1, "copy1": 1, "copy2": 1, "winter1": 1, "board3": 1, "supply1": 1, "chat1": 1, "cheeku1": 1, "copy3": 1, "tinda1": 1, "copy4": 1, "apple1": 1, "gajar2": 1, "cost2": 1, "chana1": 1}}}, users)
         await pg.wait_for_selector("#lock:not([hidden])")
         await pg.screenshot(path=f"{SHOTS}/1-login-staff.png")
         await pg.click('[data-lg="to-owner"]')
@@ -801,7 +801,7 @@ async def main():
         assert ed and ed[0]["amt"] == 450 and ed[0]["prevAmt"] == 460, ed
         print("opening edit ok")
         # 🪧 बोर्ड के भाव: एक बार अपने-आप
-        await pg.evaluate("(async()=>{delete window.__MOCK__.ownerCfg.flags.board1;delete window.__MOCK__.ownerCfg.flags.board2;delete window.__MOCK__.ownerCfg.flags.cost1;delete window.__MOCK__.ownerCfg.flags.photo1;delete window.__MOCK__.ownerCfg.flags.copy1;delete window.__MOCK__.ownerCfg.flags.copy2;delete window.__MOCK__.ownerCfg.flags.winter1;delete window.__MOCK__.ownerCfg.flags.board3;delete window.__MOCK__.ownerCfg.flags.supply1;delete window.__MOCK__.ownerCfg.flags.chat1;delete window.__MOCK__.ownerCfg.flags.cheeku1;delete window.__MOCK__.ownerCfg.flags.copy3;delete window.__MOCK__.ownerCfg.flags.tinda1;delete window.__MOCK__.ownerCfg.flags.copy4;delete window.__MOCK__.ownerCfg.flags.apple1;delete window.__MOCK__.ownerCfg.flags.gajar2;delete window.__MOCK__.ownerCfg.flags.cost2;SR._board=0;await SR.applyBoard(S.db)})()"); await pg.wait_for_timeout(800)
+        await pg.evaluate("(async()=>{delete window.__MOCK__.ownerCfg.flags.board1;delete window.__MOCK__.ownerCfg.flags.board2;delete window.__MOCK__.ownerCfg.flags.cost1;delete window.__MOCK__.ownerCfg.flags.photo1;delete window.__MOCK__.ownerCfg.flags.copy1;delete window.__MOCK__.ownerCfg.flags.copy2;delete window.__MOCK__.ownerCfg.flags.winter1;delete window.__MOCK__.ownerCfg.flags.board3;delete window.__MOCK__.ownerCfg.flags.supply1;delete window.__MOCK__.ownerCfg.flags.chat1;delete window.__MOCK__.ownerCfg.flags.cheeku1;delete window.__MOCK__.ownerCfg.flags.copy3;delete window.__MOCK__.ownerCfg.flags.tinda1;delete window.__MOCK__.ownerCfg.flags.copy4;delete window.__MOCK__.ownerCfg.flags.apple1;delete window.__MOCK__.ownerCfg.flags.gajar2;delete window.__MOCK__.ownerCfg.flags.cost2;delete window.__MOCK__.ownerCfg.flags.chana1;SR._board=0;await SR.applyBoard(S.db)})()"); await pg.wait_for_timeout(800)
         bd = await pg.evaluate("[window.__MOCK__.items.tamatar.sale,window.__MOCK__.items.nimbu.sale,!!window.__MOCK__.items.parwal,window.__MOCK__.items.parwal&&window.__MOCK__.items.parwal.sale,Object.values(window.__MOCK__.priceLog||{}).filter(x=>x.note&&x.note.includes('बोर्ड')).length,window.__MOCK__.ownerCfg.flags.board1>0]")
         assert bd[0] == 30 and bd[1] == 200 and bd[2] and bd[3] == 90 and bd[4] >= 10 and bd[5], bd
         b2 = await pg.evaluate("[window.__MOCK__.ownerCfg.flags.board2>0,window.__MOCK__.items.harapyaj&&window.__MOCK__.items.harapyaj.sale,window.__MOCK__.items.kachchakela&&window.__MOCK__.items.kachchakela.sale,!window.__MOCK__.items.safalmatar,window.__MOCK__.items.methi.sale]")
@@ -816,6 +816,8 @@ async def main():
         assert n28 == [True, 16, 1.5, 0.7, 2], n28  # 🌙 28-11 की कॉपी से रात का माल
         c2 = await pg.evaluate("(()=>{const I=window.__MOCK__.items;return [I.tamatar.cost,I.kheera.cost,I.adrak.cost,(I.tamatar.lastBuy||{}).date]})()")
         assert c2 == [17, 40, 60, "2026-11-30"], c2  # 💰 30-11 खरीद भाव
+        ch = await pg.evaluate("(()=>{const R=window.__MOCK__.items.harachana||{};return [R.sale,R.active,R.photo,R.name]})()")
+        assert ch == [180, True, "b", "कच्चा चना (हरा, छोलिया)"], ch  # 🫛 03-12
         og = await pg.evaluate("(()=>{const R=window.__MOCK__.items.gajarorange||{};return [R.name,R.sale,R.photo,R.active]})()")
         assert og == ["ऑरेंज गाजर", 70, "b", True], og  # 🥕 01-12
         ap = await pg.evaluate("(()=>{const I=window.__MOCK__.items;const R=I.sebred||{};return [R.name,R.sale,R.photo,R.active,I.seb.sale]})()")
