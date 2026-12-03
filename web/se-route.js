@@ -1228,7 +1228,10 @@ const COST2={date:"2026-11-30",flag:"cost2",src:"कमल भाई की क�
 /* 03-12: 🫛 कच्चा चना (हरा चना, सर्दी पैक का harachana) चालू ₹180/kg + फोटो (विक्रम जी) */
 const CHANA1={date:"2026-12-03",flag:"chana1",src:"विक्रम जी 03-12-2026 (फोटो + भाव)",sale:{harachana:180},on:["harachana"],photo:["harachana"],
   ren:{harachana:{from:"हरा चना (छोलिया)",name:"कच्चा चना (हरा, छोलिया)",en:"Green Chickpea"}}};
-const PACKS=[BOARD,BOARD2,COST1,PHOTO1,COPY1,COPY2,WINTER1,BOARD3,SUPPLY1,CHAT1,CHIKU1,COPY3,TINDA1,COPY4,APPLE1,GAJAR2,NARIYAL2,COST2,CHANA1];
+/* 03-12: 🍊 किन्नू ₹120/kg चालू + नई फोटो (विक्रम जी); ऐप में न हो तो नया बने */
+const KINNU1={date:"2026-12-03",flag:"kinnu1",src:"विक्रम जी 03-12-2026 (फोटो + भाव)",sale:{kinnu:120},on:["kinnu"],photo:["kinnu"],
+  add:[{id:"kinnu",name:"किन्नू",en:"Kinnow",unit:"kg",cat:"fal",emoji:"🍊",hue:30,sale:120,photo:"b"}]};
+const PACKS=[BOARD,BOARD2,COST1,PHOTO1,COPY1,COPY2,WINTER1,BOARD3,SUPPLY1,CHAT1,CHIKU1,COPY3,TINDA1,COPY4,APPLE1,GAJAR2,NARIYAL2,COST2,CHANA1,KINNU1];
 SR.BOARD=BOARD;SR.PACKS=PACKS;
 SR.applyBoard=async function(db){
   if(!S.isOwner||S.demo||!db||SR._board)return;SR._board=1;
