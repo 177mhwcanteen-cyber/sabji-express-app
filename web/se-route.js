@@ -1231,7 +1231,12 @@ const CHANA1={date:"2026-12-03",flag:"chana1",src:"विक्रम जी 03-
 /* 03-12: 🍊 किन्नू ₹120/kg चालू + नई फोटो (विक्रम जी); ऐप में न हो तो नया बने */
 const KINNU1={date:"2026-12-03",flag:"kinnu1",src:"विक्रम जी 03-12-2026 (फोटो + भाव)",sale:{kinnu:120},on:["kinnu"],photo:["kinnu"],
   add:[{id:"kinnu",name:"किन्नू",en:"Kinnow",unit:"kg",cat:"fal",emoji:"🍊",hue:30,sale:120,photo:"b"}]};
-const PACKS=[BOARD,BOARD2,COST1,PHOTO1,COPY1,COPY2,WINTER1,BOARD3,SUPPLY1,CHAT1,CHIKU1,COPY3,TINDA1,COPY4,APPLE1,GAJAR2,NARIYAL2,COST2,CHANA1,KINNU1];
+/* 05-12: 🍇 नया "अंगूर (पैकेट)" — पीस = 1 पैकेट, ₹120 (विक्रम जी: "8 पीस, 1 पीस MRP 120") */
+const ANGOOR1={date:"2026-12-05",flag:"angoor1",src:"विक्रम जी 05-12-2026 (फोटो + भाव)",
+  sale:{angoor:120},on:["angoor"],photo:["angoor"],
+  ren:{angoor:{from:"अंगूर",name:"अंगूर (पैकेट)",en:"Green Grapes (Pack)",unit:"pc"}},/* सर्दी पैक का अंगूर (kg, बंद) → पैकेट; स्टॉक हो तो इकाई नहीं बदलती */
+  add:[{id:"angoor",name:"अंगूर (पैकेट)",en:"Green Grapes (Pack)",unit:"pc",cat:"fal",emoji:"🍇",hue:85,sale:120,photo:"b"}]};
+const PACKS=[BOARD,BOARD2,COST1,PHOTO1,COPY1,COPY2,WINTER1,BOARD3,SUPPLY1,CHAT1,CHIKU1,COPY3,TINDA1,COPY4,APPLE1,GAJAR2,NARIYAL2,COST2,CHANA1,KINNU1,ANGOOR1];
 SR.BOARD=BOARD;SR.PACKS=PACKS;
 SR.applyBoard=async function(db){
   if(!S.isOwner||S.demo||!db||SR._board)return;SR._board=1;
@@ -1251,7 +1256,7 @@ SR.applyBoard=async function(db){
         await upd(db.collection("items").doc(id),{cost,lastBuy:{date:P.date,rate:cost,note:src}});
         await put(db.collection("priceLog").doc("rc"+id+now.toString(36)),{itemId:id,name:it.name,field:"cost",old:+it.cost||0,new:cost,ts:now,by:S.uid||"",byName:"विक्रम जी",note:src})}
       for(const id of (P.off||[])){const it=items.find(x=>x.id===id);if(it&&it.active!==false){await upd(db.collection("items").doc(id),{active:false,offNote:(P.offNote||"बिकता नहीं")+" — "+P.date});off++}}
-      for(const [id,r] of Object.entries(P.ren||{})){const it=items.find(x=>x.id===id);if(it&&it.name===r.from){await upd(db.collection("items").doc(id),{name:r.name,...(r.en?{en:r.en}:{}),renLog:[...(it.renLog||[]),{from:r.from,to:r.name,ts:Date.now(),src}]})}}
+      for(const [id,r] of Object.entries(P.ren||{})){const it=items.find(x=>x.id===id);if(it&&it.name===r.from){await upd(db.collection("items").doc(id),{name:r.name,...(r.en?{en:r.en}:{}),...(r.unit&&!(it.stock>0)?{unit:r.unit}:{}),renLog:[...(it.renLog||[]),{from:r.from,to:r.name,ts:Date.now(),src}]})}}
       for(const id of (P.on||[])){const it=items.find(x=>x.id===id);if(it&&it.active===false){await upd(db.collection("items").doc(id),{active:true,onNote:src})}}
       let ph=0;for(const id of (P.photo||[])){const it=items.find(x=>x.id===id);if(it&&!it.photo){await upd(db.collection("items").doc(id),{photo:"b"});ph++}}
       let cpn=0;if(P.night){const ref=db.doc("days/"+P.night.date+"/meta/stock");const cur=await ref.get();const D0=cur.exists?cur.data():{};const I={...(D0.items||{})};const wl=(D0.wlog||[]).slice();const by=P.night.by;
