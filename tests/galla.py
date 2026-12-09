@@ -49,7 +49,9 @@ async def main():
         assert "गिनतियाँ" not in await pg.inner_text("#p-day"), "कर्मचारी को गिनतियों का हिसाब नहीं"
         assert await pg.locator(".qstrip [data-gcopen]").count() == 1
         # 🚨 02-12: अचानक सायरन — टालना (20 मिनट), फिर "अभी गिनें" → नोट-वार गिनती → घंटा पूरा; पहरा-लॉग में ring/snz/go
-        await pg.evaluate("S.settings.gcSiren=true;S.settings.gcWin=[[0,24]];localStorage.removeItem('gtk_st_'+today());S.close.hist.forEach(x=>x.ts-=3*3600e3);S.close.ts-=3*3600e3")
+        g5 = await pg.evaluate("(()=>{const o=S.settings.gcGap,w=S.settings.gcWin;S.settings.gcWin=[[9,14],[17,21]];delete S.settings.gcGap;const r=SF.gcWinEff();S.settings.gcGap=o;S.settings.gcWin=w;return r})()")
+        assert g5 == [[9, 10], [17, 18]], g5  # 09-12: पहले से हर 5 घंटे
+        await pg.evaluate("S.settings.gcSiren=true;S.settings.gcWin=[[0,24]];S.settings.gcGap=1;localStorage.removeItem('gtk_st_'+today());S.close.hist.forEach(x=>x.ts-=3*3600e3);S.close.ts-=3*3600e3")
         assert await pg.evaluate("SF.gcNag()") is False, "सायरन चालू हो तो पुरानी याद नहीं"
         assert await pg.evaluate("GTK.tick(true)"); await pg.wait_for_timeout(150)
         assert await pg.locator("#gtkSiren [data-gtksnz]").count() == 1

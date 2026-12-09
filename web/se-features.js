@@ -1566,11 +1566,15 @@ SF.gcPendHTML=function(){const P=SF.pendBills();if(!P.length)return "";
 SF.gcOwnerHTML=function(){if(!S.isOwner)return "";const H=SF.gcHist(),ev=SF.gcEvery();
   return `<div class="gc-own"><b>⏱️ आज की गिनतियाँ (${H.length})</b>${H.length?H.slice().reverse().map(h=>`<div class="stkmeta"><span>${ftime(h.ts)} · ${esc(h.byName||"")}${h.pend?` · <small class="note">⏳ ${h.pend} बिल बाकी थे</small>`:""}<br><small class="note">गिना ${rs(h.counted)} · होना चाहिए ${rs(h.expected)}</small></span><b>${diffPill(h.diff)}</b></div>`).join(""):'<p class="note" style="margin:2px 0">अभी कोई गिनती नहीं</p>'}
   <div class="seg" style="margin:6px 0 0"><span class="note" style="align-self:center">🚨 अचानक सायरन (${SF.gcWinTxt()}):</span>${[[1,"चालू"],[0,"बंद"]].map(([v,l])=>`<button class="chip" data-gcsir="${v}" aria-pressed="${SF.sirenOn()===!!v}">${l}</button>`).join("")}</div>
-  ${SF.sirenOn()?'<p class="note" style="margin:2px 0 0">हर घंटे एक अनजान पल पर साथी के फोन पर सायरन — ऐप बंद हो तब भी (नया APK डला हो तो)। वह 20 मिनट तक (घंटे में 2 बार) टाल सकता है। आपके फोन पर कोई आवाज़ नहीं।</p>':`<div class="seg" style="margin:6px 0 0"><span class="note" style="align-self:center">साथी को याद:</span>${[[1,"हर घंटे"],[2,"हर 2 घंटे"],[3,"हर 3 घंटे"],[0,"बंद"]].map(([v,l])=>`<button class="chip" data-gcev="${v}" aria-pressed="${ev===v}">${l}</button>`).join("")}</div>`}
+  ${SF.sirenOn()?`<div class="seg" style="margin:6px 0 0"><span class="note" style="align-self:center">सायरन कितनी बार:</span>${[1,2,3,5].map(v=>`<button class="chip" data-gcgap="${v}" aria-pressed="${SF.gcGap()===v}">${v===1?"हर घंटे":"हर "+v+" घंटे"}</button>`).join("")}</div><p class="note" style="margin:2px 0 0">अभी सायरन के घंटे: ${SF.gcWinEff().map(w=>window.GTK?GTK.hh(w[0]):w[0]).join(", ")}</p>`:""}${SF.sirenOn()?'<p class="note" style="margin:2px 0 0">हर तय घंटे में एक अनजान पल पर साथी के फोन पर सायरन — ऐप बंद हो तब भी (नया APK डला हो तो)। वह 20 मिनट तक (घंटे में 2 बार) टाल सकता है। आपके फोन पर कोई आवाज़ नहीं।</p>':`<div class="seg" style="margin:6px 0 0"><span class="note" style="align-self:center">साथी को याद:</span>${[[1,"हर घंटे"],[2,"हर 2 घंटे"],[3,"हर 3 घंटे"],[5,"हर 5 घंटे"],[0,"बंद"]].map(([v,l])=>`<button class="chip" data-gcev="${v}" aria-pressed="${ev===v}">${l}</button>`).join("")}</div>`}
   ${window.GTK?GTK.cardHTML(S.billsDate,true):""}${SF.rastaHTML()}</div>`};
 /* 🚨 02-12 (विक्रम जी): सुबह 9–2, शाम 5–9 हर घंटे अचानक सायरन — settings/main.gcSiren (चालू/बंद), gcWin [[9,14],[17,21]] */
 SF.sirenOn=()=>!(S.settings&&S.settings.gcSiren===false);
 SF.gcWin=()=>{const w=S.settings&&S.settings.gcWin;return Array.isArray(w)&&w.length&&w.every(x=>Array.isArray(x)&&x.length===2)?w:[[9,14],[17,21]]};
+/* 09-12 (विक्रम जी: "हर 2 घंटे की जगह हर 5 घंटे — सब्ज़ी बेचने में दिक्कत"): सायरन हर N घंटे (settings/main.gcGap, पहले से 5) — खिड़कियों के घंटों में से हर N-वाँ घंटा, 1-1 घंटे की खिड़की बनाकर GTK/फोन-सेवा को (नया APK नहीं चाहिए) */
+SF.gcGap=()=>{const v=num(S.settings&&S.settings.gcGap);return v>=1?Math.round(v):5};
+SF.gcWinEff=()=>{const g=SF.gcGap(),H=[];SF.gcWin().forEach(([f,t])=>{for(let h=f;h<t;h++)if(!H.includes(h))H.push(h)});H.sort((a,b)=>a-b);if(g<=1)return SF.gcWin();
+  const o=[];let last=-99;H.forEach(h=>{if(h-last>=g){o.push([h,h+1]);last=h}});return o.length?o:SF.gcWin()};
 SF.gcWinTxt=()=>SF.gcWin().map(([f,t])=>(window.GTK?GTK.hh(f)+"–"+GTK.hh(t):f+"–"+t)).join(", ");
 /* 💸 पैसे का रास्ता — हर दो गिनतियों के बीच: नकद बिक्री, उधार जमा, खर्च/खरीद (गल्ले से), गल्ले में आया/निकाला → होना चाहिए बदलाव बनाम असल */
 SF.rastaHTML=function(){if(!S.isOwner)return "";const H=SF.gcHist().filter(h=>h.c);if(!H.length)return "";
@@ -1590,7 +1594,7 @@ SF.rastaHTML=function(){if(!S.isOwner)return "";const H=SF.gcHist().filter(h=>h.
   return `<details class="rasta" open><summary>💸 पैसे का रास्ता — हर गिनती के बीच पैसा कहाँ गया</summary>${rows.reverse().join("")}<p class="note" style="margin:4px 0 0">दिन बदलें (ऊपर तारीख) तो उस दिन का रास्ता। पुरानी (02-12 से पहले की) गिनतियों में यह हिसाब नहीं था।</p></details>`};
 /* 📊 साझा पहरा-मॉड्यूल (web/se-gtk.js) से जुड़ाव */
 SF.gcCounts=(d)=>d===S.billsDate?SF.gcHist().map(h=>({ts:h.ts,amt:h.counted,by:h.byName,exp:h.expected,diff:h.diff})):[];
-if(window.GTK)GTK.use({app:"sabji",wins:()=>SF.gcWin(),who:()=>biller(),openCount:()=>SF.gcSheet(),sirenOn:()=>SF.sirenOn(),
+if(window.GTK)GTK.use({app:"sabji",wins:()=>SF.gcWinEff(),who:()=>biller(),openCount:()=>SF.gcSheet(),sirenOn:()=>SF.sirenOn(),
   /* 📱 02-12: ऐप बंद हो तब भी — फोन की सेवा (नया APK)। मालिक के फोन पर कभी नहीं */
   nat:()=>{const N=window.SENative;return N&&N.isNative&&N.BtPrinter&&N.BtPrinter.sirenSync?N.BtPrinter:null},
   natReady:()=>!!S.db&&!!S.settings,natOn:()=>!S.isOwner&&!!S.db&&!!biller(),
@@ -1629,6 +1633,7 @@ document.addEventListener("click",e=>{const t=e.target;if(!t.closest)return;
   const n=t.closest("[data-gcn]");if(n){const el=document.getElementById("gcNag");if(el)el.remove();if(n.dataset.gcn==="go")SF.gcSheet();return}
   if(t.closest("[data-gcopen]")){SF.gcSheet();return}
   const sr=t.closest("[data-gcsir]");if(sr&&S.isOwner){const x=sr.dataset.gcsir==="1";S.settings.gcSiren=x;saveSetting({gcSiren:x}).then(()=>renderDay());return}
+  const gg=t.closest("[data-gcgap]");if(gg&&S.isOwner){const x=+gg.dataset.gcgap;S.settings.gcGap=x;saveSetting({gcGap:x}).then(()=>{renderDay();try{window.GTK&&GTK.nsync()}catch(e){}});return}
   const v=t.closest("[data-gcev]");if(v&&S.isOwner){const x=+v.dataset.gcev;S.settings.gcEvery=x;saveSetting({gcEvery:x}).then(()=>renderDay());return}});
 setInterval(()=>{try{SF.gcNag()}catch(e){}},5*60000);
 {const st=document.createElement("style");st.textContent=`
