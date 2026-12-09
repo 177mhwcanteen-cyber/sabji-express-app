@@ -780,10 +780,12 @@ ${(()=>{const H={};sale.forEach(b=>{const h=new Date(b.ts).getHours();const o=H[
 ## 10. गाड़ी का रूट और जगह
 ${window.SR?await SR.routeText(d):"—"}
 
+पिन की हुई जगहें (मालिक): ${window.SR&&SR.places&&SR.places.length?SR.places.map(x=>x.name+" ("+(+x.lat).toFixed(4)+","+(+x.lng).toFixed(4)+", "+(+x.r||150)+" मी)").join(" · "):"—"}
+
 ## 11. सभी बिल
 ${TH(["बिल","समय","किसने","ग्राहक","मोड","सामान","₹","नकद","UPI","उधार","जगह","स्थिति"])}
 ${T(all.slice().sort((a,b)=>a.ts-b.ts).map(b=>[b.no,ftime(b.ts),b.byName||"",(b.partyName||"")+(b.custPhone?" "+b.custPhone:""),b.mode==="inst"?"संस्था":b.mode==="udhar"?"उधार खाता":"ग्राहक",
-  (b.lines||[]).map(l=>l.name+" "+fq(l.qty,l.unit)+"×"+l.rate+(l.changed?"(बदला)":"")+(l.free?"(मुफ्त)":"")).join("; "),b.total,num(b.pay&&b.pay.cash),num(b.pay&&b.pay.upi),num(b.pay&&b.pay.udhar),b.place||(b.loc?"दर्ज":"—"),b.cancelled?"रद्द":b.pending?"फोन में (सर्वर पर नहीं गया)":"ठीक"]))}
+  (b.lines||[]).map(l=>l.name+" "+fq(l.qty,l.unit)+"×"+l.rate+(l.changed?"(बदला)":"")+(l.free?"(मुफ्त)":"")).join("; "),b.total,num(b.pay&&b.pay.cash),num(b.pay&&b.pay.upi),num(b.pay&&b.pay.udhar),(()=>{const L=b.loc;if(!L||L.lat==null)return b.place||"—";const pl=window.SR&&SR.placeAt?SR.placeAt(L):null;return (b.place||(pl&&pl.name)||"")+" ("+(+L.lat).toFixed(4)+","+(+L.lng).toFixed(4)+")"})(),b.cancelled?"रद्द":b.pending?"फोन में (सर्वर पर नहीं गया)":"ठीक"]))}
 
 ${SF.copyAuditText()}
 ---
