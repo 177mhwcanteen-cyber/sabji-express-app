@@ -31,16 +31,30 @@ SCL.open=async function(o){const K=await SCL.key();
   const pt=await cs().decrypt({name:"AES-GCM",iv:unb(o.iv)},K.k,unb(o.ct));return new TextDecoder().decode(pt)};
 SCL.ok=()=>typeof S!=="undefined"&&S.isOwner&&!S.demo&&S.db&&cs();
 /* भेजो: अभी चुने दिन (S.billsDate) का पूरा पैक */
-SCL.send=async function(loud){
+SCL.send=async function(loud,force){
   if(!SCL.ok()||!window.SF||!SF.auditPack)return false;
   try{const d=S.billsDate,t=await SF.auditPack(),P=await SCL.getPub(),o=await SCL.pack(t,P);
-    const h=P.kid+"|"+t.length+"|"+t.slice(-400);if(!loud&&LS("se_cxh_"+d)===h)return true;
+    const h=P.kid+"|"+t.length+"|"+t.slice(-400);if(!loud&&!force&&LS("se_cxh_"+d)===h)return true;
     o.ts=Date.now();o.d=d;o.ver=(window.SE&&SE.version)||"";
     await S.db.doc("pub/cx_"+d).set(o);
     await S.db.doc("pub/cx_idx").set({d:{[d]:o.ts},ts:o.ts},{merge:true});
     LS("se_cxh_"+d,h);SCL.st.sent=o.ts;SCL.st.sentD=d;SCL.st.serr="";LS("se_cxst",JSON.stringify(SCL.st));if(loud)setTimeout(SCL.pull,1500);if(loud)toast("✓ "+fdate(d)+" का हिसाब Claude को भेज दिया — Claude इसी चैट में जाँच करेगा");return true}
   catch(e){SCL.st.serr=String(e.message||e).slice(0,80);LS("se_cxst",JSON.stringify(SCL.st));if(loud)toast("भेज नहीं पाए: "+(e.message||e)+" — नेट आते ही ऐप फिर भेजेगा");return false}
 };
+/* 📅 कई दिन एक साथ (09-12, विक्रम जी: "7 दिन / एक महीने का फिल्टर — एक क्लिक में सब भेजो"): हर दिन की तारीख चुनकर डेटा आने तक रुकते, फिर पैक भेजते; आख़िर में पुरानी तारीख वापस */
+SCL.busy=0;
+SCL.sendRange=async function(from,to){
+  if(!SCL.ok()||SCL.busy)return;const days=[];let d=from;while(d<=to&&days.length<62){days.push(d);d=dayPlus(d,1)}
+  if(!days.length)return toast("तारीख ठीक चुनें");
+  SCL.busy=1;const keep=S.billsDate,wait=ms=>new Promise(r=>setTimeout(r,ms));let ok=0,bad=0;
+  try{for(let i=0;i<days.length;i++){const dd=days[i];
+      toast("📤 "+(i+1)+"/"+days.length+" · "+fdate(dd)+" का हिसाब बन रहा है…");
+      S.billsDate=dd;S.repDate=dd;try{subBills()}catch(e){}
+      const t0=Date.now();await wait(2500);while(Date.now()-t0<9000&&!(S.dayBills&&S.dayBills.length))await wait(500);await wait(1500);
+      if(S.billsDate!==dd)break;
+      if(await SCL.send(false,true))ok++;else bad++}
+  }finally{SCL.busy=0;S.billsDate=keep;S.repDate=keep;try{subBills()}catch(e){}try{if(typeof renderReport==="function"&&S.tab==="report")renderReport()}catch(e){}}
+  toast("✓ "+ok+" दिन का हिसाब Claude को भेज दिया"+(bad?" · "+bad+" नहीं गए (नेट?)":"")+" — Claude की चैट में बताएँ");setTimeout(SCL.pull,2000)};
 /* Claude का जवाब लाओ */
 SCL.out={};
 SCL.st={};
@@ -74,6 +88,10 @@ SCL.cardHTML=function(){
   const st=SCL.st||{};
   const stat=`<p class="note" style="margin:6px 0 0">📤 भेजा: <b>${tm(st.sent)}</b> · 📥 जाँचा: <b>${tm(st.pull)}</b>${st.serr?` · <span style="color:#c0392b">भेजने में दिक्कत: ${esc(st.serr)}</span>`:""}${st.err?` · <span style="color:#c0392b">${esc(st.err)}</span>`:""}</p>`;
   const btn=stat+`<div class="row2" style="margin:8px 0 0"><button class="big" data-sclsend>📤 ${fdate(S.billsDate)} का हिसाब भेजें</button><button class="big ghost" data-sclpull>🔄 जवाब देखें</button></div>
+  <div style="margin:8px 0 0;padding:8px;border:1px dashed #f39c12;border-radius:12px"><b style="font-size:14px">📅 कई दिन एक साथ भेजें</b>
+  <div class="row2" style="margin:6px 0 0"><button class="big ghost" data-sclrange="7">📤 पिछले 7 दिन</button><button class="big ghost" data-sclrange="30">📤 पिछले 30 दिन</button></div>
+  <div class="row2" style="margin:6px 0 0;align-items:center"><input type="date" id="sclFrom" value="${dayPlus(today(),-6)}" max="${today()}"><span>से</span><input type="date" id="sclTo" value="${today()}" max="${today()}"><button class="big ghost" data-sclrange="x">📤 भेजें</button></div>
+  ${SCL.busy?'<p class="note" style="margin:4px 0 0">⏳ भेज रहे हैं — ऐप खुला रखें</p>':'<p class="note" style="margin:4px 0 0">हर दिन ~5 सेकंड; ऐप खुला रखें। भेजकर Claude की चैट में "भेज दिया" लिखें।</p>'}</div>
   <p class="note" style="margin:6px 0 0">ऐप हर 15 मिनट अपने-आप भेजता है, हर 5 मिनट जवाब देखता है। कॉपी के पन्नों की फोटो Claude की चैट में दें — जवाब यहीं आएगा।</p>`;
   if(!ds.length)return head+`<p class="note" style="margin:0">अभी कोई जवाब नहीं।</p>`+btn+"</div>";
   const one=d=>{const o=SCL.out[d],nw=LS("se_cxs_"+d)!==String(o._ts);
@@ -86,6 +104,9 @@ SCL.cardHTML=function(){
   return head+ds.map(one).join("")+btn+"</div>";
 };
 document.addEventListener("click",e=>{const a=e.target.closest("[data-sclsend]");if(a){SCL.send(true);return}
+  const rg=e.target.closest("[data-sclrange]");if(rg){if(SCL.busy)return toast("⏳ पहले वाला भेजना चल रहा है");const v=rg.dataset.sclrange,t=today();
+    if(v==="x"){const f=(document.getElementById("sclFrom")||{}).value,to=(document.getElementById("sclTo")||{}).value;if(!f||!to||f>to)return toast("से–तक तारीख ठीक चुनें");SCL.sendRange(f,to)}
+    else SCL.sendRange(dayPlus(t,-(+v-1)),t);return}
   if(e.target.closest("[data-sclpull]")){toast("🔄 Claude का जवाब देख रहे हैं…");SCL.pull().then(()=>toast(SCL.st.err||"✓ ताज़ा"));return}
   const b=e.target.closest("[data-sclseen]");if(b){const d=b.dataset.sclseen;LS("se_cxs_"+d,String(SCL.out[d]._ts));if(typeof renderReport==="function")renderReport()}});
 SCL.note=()=>{const n=SCL.unseen().length;return n?"🧑‍💼 Claude का "+n+" नया ऑडिट":""};
