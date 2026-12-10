@@ -1236,7 +1236,17 @@ const ANGOOR1={date:"2026-12-05",flag:"angoor1",src:"विक्रम जी 0
   sale:{angoor:120},on:["angoor"],photo:["angoor"],
   ren:{angoor:{from:"अंगूर",name:"अंगूर (पैकेट)",en:"Green Grapes (Pack)",unit:"pc"}},/* सर्दी पैक का अंगूर (kg, बंद) → पैकेट; स्टॉक हो तो इकाई नहीं बदलती */
   add:[{id:"angoor",name:"अंगूर (पैकेट)",en:"Green Grapes (Pack)",unit:"pc",cat:"fal",emoji:"🍇",hue:85,sale:120,photo:"b"}]};
-const PACKS=[BOARD,BOARD2,COST1,PHOTO1,COPY1,COPY2,WINTER1,BOARD3,SUPPLY1,CHAT1,CHIKU1,COPY3,TINDA1,COPY4,APPLE1,GAJAR2,NARIYAL2,COST2,CHANA1,KINNU1,ANGOOR1];
+/* 10-12: 🪧 नई बिक्री-भाव सूची (सब्ज़ी एक्सप्रेस वाले साथी की हाथ से लिखी, विक्रम जी: "इसी के हिसाब से सेल करना है") — 43 भाव.
+   "सेब 260" = सेब रेड डिलीशियस (sebred; सादा सेब ₹120 नहीं छुआ) · G4 = हरी मिर्च · बड़ी मिर्च = मोटी मिर्च (दोनों id) · चन्ना = कच्चा चना ·
+   ग्वार = ग्वार फली (न हो तो नई बने) · स्ट्रॉबेरी = डिब्बा. सूची के सब सामान चालू; सूची से बाहर वाले जैसे थे वैसे */
+const BOARD4={date:"2026-12-10",flag:"board4",src:"भाव-सूची 10-12-2026 (विक्रम जी की भेजी फोटो)",
+  sale:{sebred:260,anar:180,amrood:100,kiwi:110,nariyal:60,strawberry:90,cheeku:100,papita:60,kela:50,
+    aloo:25,pyaj:50,tamatar:30,kheera:50,beans:100,sahjan:140,matar:80,phoolgobhi:40,pattagobhi:40,kaddu:40,makka:60,mooli:40,shakarkand:80,
+    harimirch:120,adrak:120,dhaniya:180,semfali:100,motimirch:80,motamirch:80,gajar:60,gwarfali:100,amla:80,shimla:60,lauki:60,palak:60,
+    bathua:180,harachana:140,mogri:80,chukandar:60,nimbu:120,methi:200,lahsun:240,bhindi:70,podina:100},
+  add:[{id:"gwarfali",name:"ग्वार फली",en:"Cluster Beans",unit:"kg",cat:"sabzi",emoji:"🫛",hue:110,sale:100}]};
+BOARD4.on=Object.keys(BOARD4.sale);
+const PACKS=[BOARD,BOARD2,COST1,PHOTO1,COPY1,COPY2,WINTER1,BOARD3,SUPPLY1,CHAT1,CHIKU1,COPY3,TINDA1,COPY4,APPLE1,GAJAR2,NARIYAL2,COST2,CHANA1,KINNU1,ANGOOR1,BOARD4];
 SR.BOARD=BOARD;SR.PACKS=PACKS;
 SR.applyBoard=async function(db){
   if(!S.isOwner||S.demo||!db||SR._board)return;SR._board=1;
