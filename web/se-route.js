@@ -1245,7 +1245,7 @@ const BOARD4={date:"2026-12-10",flag:"board4",src:"भाव-सूची 10-12-
     harimirch:120,adrak:120,dhaniya:180,semfali:100,motimirch:80,motamirch:80,gajar:60,gwarfali:100,amla:80,shimla:60,lauki:60,palak:60,
     bathua:180,harachana:140,mogri:80,chukandar:60,nimbu:120,methi:200,lahsun:240,bhindi:70,podina:100},
   add:[{id:"gwarfali",name:"ग्वार फली",en:"Cluster Beans",unit:"kg",cat:"sabzi",emoji:"🫛",hue:110,sale:100}]};
-BOARD4.on=Object.keys(BOARD4.sale);
+BOARD4.on=Object.keys(BOARD4.sale);BOARD4.pri=Object.keys(BOARD4.sale);BOARD4.add[0].pri=BOARD4.date;/* सूची वाले सब बिलिंग में सबसे ऊपर (उनमें भी 7 दिन की बिक्री से) */
 const PACKS=[BOARD,BOARD2,COST1,PHOTO1,COPY1,COPY2,WINTER1,BOARD3,SUPPLY1,CHAT1,CHIKU1,COPY3,TINDA1,COPY4,APPLE1,GAJAR2,NARIYAL2,COST2,CHANA1,KINNU1,ANGOOR1,BOARD4];
 SR.BOARD=BOARD;SR.PACKS=PACKS;
 SR.applyBoard=async function(db){
@@ -1268,6 +1268,8 @@ SR.applyBoard=async function(db){
       for(const id of (P.off||[])){const it=items.find(x=>x.id===id);if(it&&it.active!==false){await upd(db.collection("items").doc(id),{active:false,offNote:(P.offNote||"बिकता नहीं")+" — "+P.date});off++}}
       for(const [id,r] of Object.entries(P.ren||{})){const it=items.find(x=>x.id===id);if(it&&it.name===r.from){await upd(db.collection("items").doc(id),{name:r.name,...(r.en?{en:r.en}:{}),...(r.unit&&!(it.stock>0)?{unit:r.unit}:{}),renLog:[...(it.renLog||[]),{from:r.from,to:r.name,ts:Date.now(),src}]})}}
       for(const id of (P.on||[])){const it=items.find(x=>x.id===id);if(it&&it.active===false){await upd(db.collection("items").doc(id),{active:true,onNote:src})}}
+      /* 10-12: भाव-सूची वाले सामान = item.pri (बिलिंग में सबसे ऊपर); सूची से बाहर वालों का पुराना pri हटे */
+      if(P.pri){for(const it of items){const w=P.pri.includes(it.id)?P.date:"";if((it.pri||"")!==w)await upd(db.collection("items").doc(it.id),{pri:w})}}
       let ph=0;for(const id of (P.photo||[])){const it=items.find(x=>x.id===id);if(it&&!it.photo){await upd(db.collection("items").doc(id),{photo:"b"});ph++}}
       let cpn=0;if(P.night){const ref=db.doc("days/"+P.night.date+"/meta/stock");const cur=await ref.get();const D0=cur.exists?cur.data():{};const I={...(D0.items||{})};const wl=(D0.wlog||[]).slice();const by=P.night.by;
         const has=id=>I[id]&&I[id].close!==undefined&&I[id].close!=="";
@@ -1310,7 +1312,7 @@ SR.applyBoard=async function(db){
             note:"WhatsApp: कमल भाई की पर्ची + "+(md==="galla"?"नकद (आपका भुगतान नहीं)":"आपका भुगतान "+t)+(note&&md!=="galla"?" · "+note:"")+" · फोटो "+f,photos:[],photoPending:0,cancelled:false,src:"chat"});ncb++}}
       let ord=Math.max(0,...items.map(i=>+i.order||0));
       for(const a of (P.add||[])){if(items.some(x=>x.id===a.id||String(x.name||"").replace(/\s*\(.*\)/,"").trim()===a.name.replace(/\s*\(.*\)/,"").trim()))continue;
-        const d={active:a.active!==false,...(a.season?{season:a.season,seasonMon:a.seasonMon||"",seasonTip:a.seasonTip||"",offNote:"मौसम का माल — खरीदें तब चालू करें"}:{}),name:a.name,...(a.en?{en:a.en}:{}),unit:a.unit,cat:a.cat,emoji:a.emoji,hue:a.hue,sale:a.sale,cost:a.cost||0,order:++ord,photo:a.photo||"",buyHist:a.cost?[{date:P.date,rate:a.cost,src:"कमल भाई की कॉपी (अक्टूबर)"}]:[],saleSet:{date:P.date,src:a.sale?src:"भाव बाकी — विक्रम जी बताएँगे"}};
+        const d={active:a.active!==false,...(a.season?{season:a.season,seasonMon:a.seasonMon||"",seasonTip:a.seasonTip||"",offNote:"मौसम का माल — खरीदें तब चालू करें"}:{}),name:a.name,...(a.pri?{pri:a.pri}:{}),...(a.en?{en:a.en}:{}),unit:a.unit,cat:a.cat,emoji:a.emoji,hue:a.hue,sale:a.sale,cost:a.cost||0,order:++ord,photo:a.photo||"",buyHist:a.cost?[{date:P.date,rate:a.cost,src:"कमल भाई की कॉपी (अक्टूबर)"}]:[],saleSet:{date:P.date,src:a.sale?src:"भाव बाकी — विक्रम जी बताएँगे"}};
         await put(db.collection("items").doc(a.id),d);add++}
       await put(fr,{[P.flag]:now,[P.flag+"Changed"]:ch,[P.flag+"Added"]:add,...(P.sup?{[P.flag+"Sup"]:nsup}:{}),...(P.chatBuy?{[P.flag+"Buy"]:ncb}:{})},{merge:true});
       if(W)await W.commit();

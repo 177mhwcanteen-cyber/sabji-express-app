@@ -769,7 +769,8 @@ function billList(){
   if(mm){q=mm[1].trim();qq=parseFloat(mm[2].replace(",","."))||0}
   const ql=q.toLowerCase();
   const list=S.items.filter(i=>i.active!==false&&(q?true:(S.cat==="all"||i.cat===S.cat))&&(!q||i.name.includes(q)||i.id.includes(ql)||String(i.alias||"").toLowerCase().includes(ql)||SN.en(i).toLowerCase().includes(ql)));
-  if(S.sortTop){const sc=S.top7||{};list.sort((a,b)=>(sc[b.id]||0)-(sc[a.id]||0))}
+  /* 10-12 (विक्रम जी): भाव-सूची वाले सामान (item.pri) हमेशा सबसे ऊपर, उनमें भी 7 दिन में सबसे ज़्यादा बिकने वाले पहले; बाकी नीचे (⭐ चिप हो तो उनमें भी बिक्री से) */
+  {const sc=S.top7||{};list.sort((a,b)=>(b.pri?1:0)-(a.pri?1:0)||((a.pri||S.sortTop)?(sc[b.id]||0)-(sc[a.id]||0):0))}
   if(q)list.sort((a,b)=>(b.name.startsWith(q)?1:0)-(a.name.startsWith(q)?1:0));
   return {raw,q,qq,list};
 }
