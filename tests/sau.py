@@ -61,9 +61,9 @@ async def main():
         await pg.locator(".sau").screenshot(path=f"{SHOTS}/sau-1-card-360.png")
         await pg.screenshot(path=f"{SHOTS}/sau-2-report-360.png",full_page=True)
         # 5) नई 🔴 बात आई = फिर गिनती में
-        await pg.evaluate("S.priceLog.unshift({itemId:'gobhi',name:'गोभी',field:'sale',old:60,new:20,ts:Date.now(),byName:'कमल',w:'खरीद से नीचे'})")
-        f1=await pg.evaluate("[SAU.fresh(),(()=>{const d=S.billsDate,s=new Set(JSON.parse(localStorage.getItem('se_saub_'+d)||'[]'));return SAU.reds(d).filter(k=>!s.has(k))})()]")
-        assert f1[0]==1, f1
+        # (एक ही evaluate में — बीच में Firebase-सुनना S.priceLog बदल दे तो नई बात खो जाती थी; CI में कभी-कभी फ़ेल)
+        f1=await pg.evaluate("[(S.priceLog=[{itemId:'gobhi',name:'गोभी',field:'sale',old:60,new:20,ts:Date.now(),byName:'कमल',w:'खरीद से नीचे'}].concat(S.priceLog||[])),SAU.fresh(),(()=>{const d=S.billsDate,s=new Set(JSON.parse(localStorage.getItem('se_saub_'+d)||'[]'));return SAU.reds(d).filter(k=>!s.has(k))})()]")
+        f1=f1[1:]; assert f1[0]==1, f1
         # 6) साथी के फ़ोन पर कुछ नहीं, और बिलिंग चलती रहे
         h=await pg.evaluate("(()=>{S.isOwner=false;const x=[SAU.html(),SAU.ratesHTML(),SAU.note(),SAU.rows().length];S.isOwner=true;return x})()")
         assert h==["","","",0], h
