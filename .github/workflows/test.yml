@@ -30,7 +30,7 @@ jobs:
         with:
           python-version: "3.12"
       - run: npm ci
-      - run: pip install playwright && python -m playwright install --with-deps chromium
+      - run: pip install playwright numpy opencv-python-headless && python -m playwright install --with-deps chromium
       - run: npm run build
       # ⛔ टेस्ट कभी सीधे web/ पर नहीं — www (बिल्ड की नकल) पर
       - name: सारे टेस्ट
