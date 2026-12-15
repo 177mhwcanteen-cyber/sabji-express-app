@@ -85,35 +85,35 @@ const COL={self:"#0f766e",ok:"#1e3a8a",late:"#f97316",vlate:"#dc2626",miss:"#dc2
 const LBL={self:"★ खुद गिना",ok:"समय पर",late:"देर (10–30 मि.)",vlate:"बहुत देर (30+ मि.)",miss:"✗ छूटा",now:"अभी",later:"आगे"};
 G.COL=COL;G.LBL=LBL;
 const inst=el=>{const e=window.echarts;let c=e.getInstanceByDom(el);if(!c){c=e.init(el,null,{renderer:"canvas"});if(!G._ro){G._ro=new ResizeObserver(es=>es.forEach(x=>{try{const i=e.getInstanceByDom(x.target);i&&i.resize()}catch(_){}}))}G._ro.observe(el)}return c};
+/* 🎨 14-12 चार्ट-किट (177 का se-charts.js SCK): हो तो एक जैसे रंग/अक्षर, न हो (सब्ज़ी ऐप) तो पहले जैसा */
+const TH=o=>window.SCK&&SCK.base?SCK.base(o):o;
 G.draw=async function(el,rows,own){if(!el)return;try{await G.ec()}catch(e){el.innerHTML='<p class="note" style="margin:6px">चार्ट लोड नहीं हुआ — ऐप अपडेट करें</p>';return}
   const c=inst(el),X=rows.map(r=>hh(r.h).replace(" ","\n")),MAXD=60;
   const bar=rows.map(r=>{const miss=r.st==="miss",v=r.cnt?(r.st==="self"?2:Math.min(r.delay,MAXD)):miss?MAXD:r.st==="now"?Math.min(MAXD,Math.max(1,Math.round((Date.now()-(r.r0||hStart(day(),r.h)))/60000))):0;
     return {value:v,itemStyle:{color:COL[r.st],borderRadius:[5,5,0,0],opacity:r.st==="later"?.35:1,decal:miss?{symbol:"rect",dashArrayX:[1,0],dashArrayY:[3,4],rotation:-.6,color:"rgba(255,255,255,.45)"}:undefined},r}});
-  const amt=rows.map(r=>r.cnt&&r.cnt.amt!=null?Math.round(+r.cnt.amt):null);
   const snz=rows.map((r,i)=>r.snz?{value:[i,Math.min(MAXD,bar[i].value)+6],symbolSize:12+r.snz*5,r}:null).filter(Boolean);
-  c.setOption({animationDuration:500,textStyle:{fontFamily:'"Mukta","Baloo 2",sans-serif'},
-    grid:{left:34,right:own?46:12,top:28,bottom:44},
-    legend:{top:0,itemWidth:12,itemHeight:8,textStyle:{fontSize:11},data:["जवाब में देर (मिनट)","टाला (⏰)"].concat(own?["गिना ₹"]:[])},
+  /* 14-12: दूसरा y-अक्ष (गिना ₹) हटाया — एक चार्ट = एक पैमाना; गिना ₹ tooltip में (मालिक) */
+  c.setOption(TH({animationDuration:500,textStyle:{fontFamily:'"Mukta","Baloo 2",sans-serif'},
+    grid:{left:34,right:12,top:28,bottom:44},
+    legend:{top:0,itemWidth:12,itemHeight:8,textStyle:{fontSize:12},data:["जवाब में देर (मिनट)","टाला (⏰)"]},
     tooltip:{trigger:"axis",confine:true,axisPointer:{type:"shadow"},formatter:ps=>{const r=rows[ps[0].dataIndex];if(!r)return "";
       const L=[`<b>${hh(r.h)}</b> — ${LBL[r.st]}`];if(r.r0)L.push("🚨 सायरन: "+tm(r.r0)+(r.rings>1?` (${r.rings} बार)`:""));
       if(r.snz)L.push("⏰ टाला: "+r.snz+" बार");if(r.nores)L.push("🔕 जवाब नहीं: "+r.nores+" बार");
       if(r.cnt)L.push("💵 गिना: "+tm(r.cnt.ts)+(r.cnt.by?" · "+esc(r.cnt.by):"")+(r.delay!=null&&r.st!=="self"?" · "+r.delay+" मि. बाद":""));
       if(own&&r.cnt&&r.cnt.amt!=null)L.push("गल्ले में "+rs(r.cnt.amt)+(r.cnt.diff!=null&&Math.abs(r.cnt.diff)>1?` · <b style="color:${r.cnt.diff<0?"#dc2626":"#1e3a8a"}">${r.cnt.diff<0?"कम ":"ज़्यादा "}${rs(Math.abs(r.cnt.diff))}</b>`:""));
       return L.join("<br>")}},
-    xAxis:{type:"category",data:X,axisTick:{show:false},axisLabel:{fontSize:10,interval:0,lineHeight:12}},
-    yAxis:[{type:"value",max:MAXD+12,interval:15,name:"मिनट",nameTextStyle:{fontSize:10,padding:[0,0,0,-20]},axisLabel:{fontSize:10,formatter:v=>v>MAXD?"":v},splitLine:{lineStyle:{type:"dashed",color:"#e5e7eb"}}},
-      ...(own?[{type:"value",position:"right",axisLabel:{fontSize:10,formatter:v=>v>=1000?Math.round(v/100)/10+"k":v},splitLine:{show:false}}]:[])],
+    xAxis:{type:"category",data:X,axisTick:{show:false},axisLabel:{fontSize:12,interval:0,lineHeight:13}},
+    yAxis:[{type:"value",max:MAXD+12,interval:15,name:"मिनट",nameTextStyle:{fontSize:10,padding:[0,0,0,-20]},axisLabel:{fontSize:12,formatter:v=>v>MAXD?"":v},splitLine:{lineStyle:{type:"dashed",color:"#e5e7eb"}}}],
     series:[{name:"जवाब में देर (मिनट)",type:"bar",barMaxWidth:26,data:bar,
         label:{show:true,position:"top",fontSize:10,fontWeight:700,formatter:p=>{const r=p.data.r;return r.st==="miss"?"✗":r.st==="self"?"★":r.cnt?r.delay+"":r.st==="now"?"…":""}},
         markLine:{silent:true,symbol:"none",lineStyle:{color:"#0f766e",type:"dashed"},label:{formatter:"10 मि.",fontSize:9,position:"insideEndTop"},data:[{yAxis:10}]}},
-      {name:"टाला (⏰)",type:"scatter",symbol:"circle",itemStyle:{color:"#f59e0b",borderColor:"#fff",borderWidth:2},data:snz,label:{show:true,formatter:p=>"⏰"+p.data.r.snz,fontSize:9,color:"#7c2d12",position:"top"},z:5},
-      ...(own?[{name:"गिना ₹",type:"line",yAxisIndex:1,data:amt,connectNulls:true,smooth:true,symbol:"circle",symbolSize:6,lineStyle:{width:2,color:"#7c3aed"},itemStyle:{color:"#7c3aed"}}]:[])]},true)};
+      {name:"टाला (⏰)",type:"scatter",symbol:"circle",itemStyle:{color:"#f59e0b",borderColor:"#fff",borderWidth:2},data:snz,label:{show:true,formatter:p=>"⏰"+p.data.r.snz,fontSize:12,position:"top"},z:5}]}),true)};
 G.draw7=async function(el,days){if(!el)return;try{await G.ec()}catch(e){return}const c=inst(el);const K=["self","ok","late","vlate","miss"];
-  c.setOption({textStyle:{fontFamily:'"Mukta","Baloo 2",sans-serif'},grid:{left:30,right:10,top:30,bottom:30},legend:{top:0,itemWidth:10,itemHeight:8,textStyle:{fontSize:10}},
+  c.setOption(TH({textStyle:{fontFamily:'"Mukta","Baloo 2",sans-serif'},grid:{left:30,right:10,top:30,bottom:30},legend:{top:0,itemWidth:10,itemHeight:8,textStyle:{fontSize:12}},
     tooltip:{trigger:"axis",confine:true,axisPointer:{type:"shadow"},formatter:ps=>{const x=days[ps[0].dataIndex];return `<b>${x.lbl}</b>`+ps.map(p=>p.value?`<br>${p.marker}${p.seriesName}: ${p.value}`:"").join("")+(x.s.snz?`<br>⏰ टाला ${x.s.snz} बार`:"")+(x.s.none?"<br>इस दिन का डेटा नहीं":"")+(x.s.pct!=null?`<br><b>${x.s.pct}% समय पर</b>`:"")}},
-    xAxis:{type:"category",data:days.map(x=>x.lbl),axisLabel:{fontSize:10}},yAxis:{type:"value",minInterval:1,axisLabel:{fontSize:10},name:"घंटे",nameTextStyle:{fontSize:10}},
+    xAxis:{type:"category",data:days.map(x=>x.lbl),axisLabel:{fontSize:12}},yAxis:{type:"value",minInterval:1,axisLabel:{fontSize:12},name:"घंटे",nameTextStyle:{fontSize:12}},
     series:K.map(k=>({name:LBL[k],type:"bar",stack:"a",barMaxWidth:28,itemStyle:{color:COL[k]},data:days.map(x=>x.s[k]||0),
-      label:k==="miss"?{show:true,position:"top",fontSize:10,fontWeight:700,formatter:p=>{const s=days[p.dataIndex].s;return s.none?"—":s.pct==null?"":s.pct+"%"}}:undefined}))},true)};
+      label:k==="miss"?{show:true,position:"top",fontSize:12,fontWeight:700,formatter:p=>{const s=days[p.dataIndex].s;return s.none?"—":s.pct==null?"":s.pct+"%"}}:undefined}))}),true)};
 
 /* कार्ड: <div data-gtkcard="d"> — रेंडर के बाद GTK.fill() अपने-आप भरता है */
 G.cardHTML=function(d,own){d=d||day();G._q=1;setTimeout(G.fill,30);
