@@ -646,6 +646,7 @@ async def main():
         # 🏢 कर्मचारी के बनाए "अपनी संस्था" उधार खाते → संस्था चालान + खाता हटाया (नीचे दिखे)
         i2 = await pg.evaluate("""(async()=>{const M=window.__MOCK__;const d='2026-10-30',k='days/'+d+'/bills';M[k]=M[k]||{};
           M.parties['p_jb']={name:'jasai bhrev',phone:'',ts:Date.now()};
+          {const it=item('pyaj');if(it&&!(+it.cost>0)){it.cost=50;if(M.items&&M.items.pyaj)M.items.pyaj.cost=50}} /* 15-12: ख़रीद भाव अब खुले कोड में नहीं — नकली */
           M[k]['SE-JB0001']={no:'SE-JB0001',date:d,ts:new Date(d+'T11:00:00+05:30').getTime(),by:'u_m',byName:'Mukesh Bhai Sub Ex',mode:'udhar',partyId:'p_jb',partyName:'jasai bhrev',lines:[{id:'pyaj',name:'प्याज',unit:'kg',qty:5,rate:60,amt:300}],sub:300,total:300,disc:0,pay:{cash:0,upi:0,udhar:300},payMode:'udhar',settled:true,cancelled:false};
           M.ledger['SE-JB0001']={ts:Date.now(),date:d,partyId:'p_jb',partyName:'jasai bhrev',type:'udhar',amt:300,billNo:'SE-JB0001'};
           delete M.ownerCfg.flags.inst2;SR._inst2=0;await SR.autoInst2(S.db);await new Promise(r=>setTimeout(r,400));
