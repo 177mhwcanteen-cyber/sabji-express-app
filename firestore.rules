@@ -89,8 +89,10 @@ service cloud.firestore {
     match /presence/{id}  { allow read, write: if active(); }
 
     // मंडी खरीद: कर्मचारी नई डाल सकते हैं, बाद में सिर्फ़ फोटो जुड़ सकती है — बदलना/मिटाना मालिक का
+    // 🔐 15-12 (177 जैसा): साथी सिर्फ़ अपनी खरीद पढ़े; बाकी सब खरीद सिर्फ़ मालिक। (बिलिंग पर कोई असर नहीं)
+    // ⚠ यह नियम तभी चिपकाएँ जब सब फ़ोन नया ऐप ले लें (पुराना ऐप सारी खरीद माँगता है — उसे खाली सूची मिलेगी, बिल फिर भी बनेगा)
     match /purchases/{id} {
-      allow read: if active();
+      allow read: if isOwner() || (active() && resource.data.by == request.auth.uid);
       allow create: if active() && request.resource.data.by == request.auth.uid;
       allow update: if isOwner() || (active() && (noChange() || onlyKeys(['photos', 'photoPending'])));
       allow delete: if false;

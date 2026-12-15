@@ -275,10 +275,11 @@ async def main():
         await pg.click('[data-tab="bill"]'); await pg.wait_for_timeout(200)
         await pg.click("[data-ratemode]"); await pg.wait_for_timeout(200)
         await pg.click('#grid [data-item="lauki"]'); await pg.wait_for_selector("#rnIn")
-        await pg.fill("#rnIn", "35"); await pg.press("#rnIn", "Enter"); await pg.wait_for_timeout(400)
+        # 15-12: 10-12 की भाव-सूची (BOARD4) से लौकी ₹60 है; साथी 30%+ कम नहीं कर सकता, इसलिए 50
+        await pg.fill("#rnIn", "50"); await pg.press("#rnIn", "Enter"); await pg.wait_for_timeout(400)
         lk = await pg.evaluate("window.__MOCK__.items.lauki")
-        assert lk["sale"] == 35 and lk["rateByName"] == "कमल भाई" and lk["ratePrev"] == 30, lk
-        assert any(v["name"] == "लौकी" and v["new"] == 35 for v in (await pg.evaluate("Object.values(window.__MOCK__.priceLog||{})")))
+        assert lk["sale"] == 50 and lk["rateByName"] == "कमल भाई" and lk["ratePrev"] == 60, lk
+        assert any(v["name"] == "लौकी" and v["new"] == 50 for v in (await pg.evaluate("Object.values(window.__MOCK__.priceLog||{})")))
         await pg.click("[data-ratemode]"); await pg.wait_for_timeout(200)
         assert not await pg.query_selector("#grid .mg"), "staff must not see margin"
         print("staff rate change ok")
