@@ -723,7 +723,7 @@ async def main():
         await pg.click("[data-sxmandiwa]"); assert "wa.me" in (await pg.evaluate("window.__opened.slice(-1)[0]")) or "whatsapp" in (await pg.evaluate("window.__opened.slice(-1)[0]")).lower()
         await pg.evaluate("SF.dseg='all';SF.dsegApply()")
         # 2) भाव की सलाह
-        await pg.evaluate("(()=>{const it=item('kheera');it.sale=32;window.__MOCK__.items.kheera.sale=32;renderDay()})()"); await pg.wait_for_timeout(300)
+        await pg.evaluate("(()=>{const it=item('kheera');it.sale=32;window.__MOCK__.items.kheera.sale=32;if(!(SF.costOf(it)>0)){it.cost=30;window.__MOCK__.items.kheera.cost=30}renderDay()})()"); await pg.wait_for_timeout(300)
         sxr = await pg.query_selector('[data-sxrate^="kheera|"]'); assert sxr, "price advice for kheera"
         sug = int((await sxr.get_attribute("data-sxrate")).split("|")[1])
         # 15-12: दोनों दबाई एक साथ (बीच में स्क्रीन दोबारा बने तो बटन हट जाता था — टेस्ट कभी-कभी अटकता था)
