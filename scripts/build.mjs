@@ -26,7 +26,7 @@ await build({ entryPoints: [path.join(W, "src/echarts.js")], bundle: true, minif
   target: ["chrome90"], charset: "ascii", outfile: path.join(OUT, "lib/echarts.min.js"), legalComments: "none", logLevel: "warning" });
 
 // 2) बाकी फ़ाइलें
-for (const f of ["index.html", "se-platform.js", "se-features.js", "se-gtk.js", "se-khata.js", "se-nutri.js", "se-route.js", "se-pay.js", "se-bill.js", "se-plus.js", "se-watch.js", "se-claude.js", "se-bkp.js", "se-apk.js", "se-milan.js", "se-audit.js", "h.html", "o.html", "config.js", "manifest.webmanifest", "migrate.json", "icon.png"])
+for (const f of ["index.html", "se-platform.js", "se-features.js", "se-gtk.js", "se-khata.js", "se-nutri.js", "se-route.js", "se-pay.js", "se-bill.js", "se-plus.js", "se-watch.js", "se-claude.js", "se-bkp.js", "se-apk.js", "se-reads.js", "se-milan.js", "se-audit.js", "h.html", "o.html", "config.js", "manifest.webmanifest", "migrate.json", "icon.png"])
   if (fs.existsSync(path.join(W, f))) cp(path.join(W, f), path.join(OUT, f));
 cp(path.join(W, "img"), path.join(OUT, "img"));
 cp(path.join(R, "node_modules/qrcodejs/qrcode.min.js"), path.join(OUT, "lib/qrcode.min.js"));

@@ -9,6 +9,7 @@
 <script src="lib/qrcode.min.js"></script>
 <script src="lib/vendor.js"></script>
 <script src="se-platform.js"></script>
+<script src="se-reads.js"></script>
 <script src="se-nutri.js"></script>
 <style>
 /* Layout: mandi-cart POS — sticky header + tabs, photo-tile grid, haldi-yellow total bar fixed at the bottom, sheets slide up */
@@ -1367,7 +1368,11 @@ function myToday(){const me=biller();const bl=liveBills().filter(b=>b.byName===m
 async function beat(){
   if(S.demo||!S.db||!biller()||document.hidden)return;
   const t=myToday();
-  try{await S.db.collection("presence").doc(hkey(biller())).set({name:biller(),ts:Date.now(),owner:!!S.isOwner,cart:cartTotal(),tabs:S.bt.length,n:t.n,amt:t.amt,pending:outbox().length,obErr:S.obErr||"",ver:SE.version||"",apk:window.SAK&&SAK.myCode?SAK.myCode():0})}catch(e){}
+  const d={name:biller(),ts:Date.now(),owner:!!S.isOwner,cart:cartTotal(),tabs:S.bt.length,n:t.n,amt:t.amt,pending:outbox().length,obErr:S.obErr||"",ver:SE.version||"",apk:window.SAK&&SAK.myCode?SAK.myCode():0,...(window.SRD&&SRD.beat?SRD.beat():{})};
+  /* 🔥 15-12 (177 से): हाज़िरी की हर लिखाई मालिक के फ़ोन की 1 पढ़ाई — कुछ न बदला हो तो 45 से. नहीं, 2.5 मिनट में एक बार ("चालू" 3 मिनट तक)।
+     बिल/कतार/गलती/टैब बदले तो तुरंत; सिर्फ़ पढ़ाई-गिनती बदले तो नहीं। */
+  const k=JSON.stringify({...d,ts:0,rd:0});if(k===beat._k&&Date.now()-(beat._t||0)<150000)return;
+  try{await S.db.collection("presence").doc(hkey(biller())).set(d);beat._k=k;beat._t=Date.now()}catch(e){}
 }
 function agoTxt(ts){const m=Math.round((Date.now()-ts)/60000);return m<1?"अभी":m<60?m+" मिनट पहले":Math.round(m/60)+" घंटे पहले"}
 function liveHTML(){
@@ -1703,7 +1708,8 @@ function renderReport(){
   <div id="rangeBox">${rangeHTML()}</div>`),
     R("rr","long","📆","तारीख से तारीख तक","",()=>window.SF&&SF.rangeHTML?SF.rangeHTML():""),
     R("tools","long","🧰","महीने का A4 · बैकअप · Excel","",()=>window.SX&&SX.toolsHTML?SX.toolsHTML():""),
-    ...(window.SFM&&SFM.html?[R("firms","long","🏢","सभी फर्म · 177 MH का महीना","",()=>SFM.html())]:[])];
+    ...(window.SFM&&SFM.html?[R("firms","long","🏢","सभी फर्म · 177 MH का महीना","",()=>SFM.html())]:[]),
+    ...(window.SRD?[(()=>{const t=SRD.total(),lv=SRD.level(t);return R("fire","long","🔥","Firebase पढ़ाई (आज)",Math.round(t.r/1000)+"K / 50K",()=>SRD.html(),lv>=50)})()]:[])];
   const G={day:"📅 आज का हिसाब",item:"🥬 सब्ज़ी और माल",party:"👥 ग्राहक और पार्टी",long:"🗓️ लंबा समय और औज़ार"};
   let fav=[];try{fav=JSON.parse(lsGet("rep_fav")||(window.SFM?'["full","items","firms"]':'["full","items","galla"]'))}catch(e){}
   const alerts=(window.SCL?SCL.cardHTML():"")+(window.SAU?SAU.html()+SAU.ratesHTML():"")+(window.SF?SF.cancelReqsHTML():"")+(window.SF&&SF.hiRateHTML?SF.hiRateHTML():"")+(window.SR&&SR.lowRatesHTML?SR.lowRatesHTML():"")+(window.SB?SB.editsHTML():"")+(window.SR?SR.pendingItemsHTML():"")+(window.SX&&SX.ownAlertsHTML?SX.ownAlertsHTML():"")+(window.SF&&SF.buyGapHTML?SF.buyGapHTML():"")+cartRmHTML()+guardHTML();
