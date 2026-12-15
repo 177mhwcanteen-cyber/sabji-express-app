@@ -517,8 +517,8 @@ function nightVal(N){let v=0;Object.entries(N).forEach(([id,q])=>{if(q===""||q==
 function nightSheet(){
   if(S.billsDate!==today()&&!S.isOwner){toast("रात का स्टॉक आज का ही भरें");return}
   const I=S.stock.items||{};const N={};Object.entries(I).forEach(([id,o])=>{if(o&&o.close!==undefined&&o.close!=="")N[id]=num(o.close)});
-  let q="",pop=null,sure=0;const KG=[0.25,0.5,1,2,5,10];const W={};/* 🌙 पक्का (27-11): आज जिसका माल था, हर एक पर वज़न/खत्म — खाली नहीं; खराबी उसी खिड़की में */
-  const R=(()=>{try{return dayRows().filter(r=>r.active&&r.avail>0)}catch(e){return []}})(),need=()=>R.filter(r=>N[r.it.id]===undefined||N[r.it.id]==="");
+  let q="",pop=null,sure=0,wask=0;const wid=Date.now().toString(36)+Math.random().toString(36).slice(2,4);const KG=[0.25,0.5,1,2,5,10];const W={};/* 🌙 पक्का (27-11): आज जिसका माल था, हर एक पर वज़न/खत्म — खाली नहीं; खराबी उसी खिड़की में */
+  const R=(()=>{try{return dayRows().filter(r=>r.active)}catch(e){return []}})()/* 15-12 (विक्रम जी): हर सामान — जो बिका पर खरीद नहीं डली (सेब, पपीता, मूली, अमरूद छूटे थे) वह भी */,need=()=>R.filter(r=>N[r.it.id]===undefined||N[r.it.id]==="");
   const over=()=>R.filter(r=>N[r.it.id]!==undefined&&N[r.it.id]!==""&&num(N[r.it.id])-num(r.avail)>(r.it.unit==="kg"?0.3:0.99));
   const list=()=>S.items.filter(i=>i.active!==false&&!i.virtual&&!i.track&&!i.pending);
   const match=qq=>{const t=qq.toLowerCase().replace(/\s*\d+([.,]\d+)?\s*(kg|किलो|किग्रा|pc|पीस|नग)?\s*$/i,"").trim();return t?list().filter(i=>(i.name+" "+(window.SN?SN.en(i):"")+" "+i.id+" "+(i.alias||"")).toLowerCase().includes(t)):list()};
@@ -526,6 +526,7 @@ function nightSheet(){
     const L=match(q),ent=Object.entries(N).filter(([id,v])=>v!==""&&v!=null&&item(id));const val=nightVal(N);
     $("#sheet").innerHTML=`<div class="scrim" data-close><div class="sheet px ns2" role="dialog" aria-label="रात का बचा माल"><div class="grab"></div>
     <div class="sh-head"><div><h3>🌙 रात का बचा माल · ${fdate(S.billsDate).slice(0,5)}</h3><span class="note">भरने वाले: <b>${esc(biller()||"—")}</b> · गाड़ी में जो बचा है, तौलकर/गिनकर डालें</span></div><button class="x" data-close aria-label="बंद करें">✕</button></div>
+    ${SF.wasteDone()?"":`<p class="ns-wl">🗑️ जो खराब हुआ, उस सब्ज़ी को दबाकर "खराब हुआ" में लिखें — ₹100+ पर फ़ोटो</p>`}
     <input class="inp" id="nsq" type="search" placeholder="🔍 खोजें — जैसे: आलू 15 (Enter)" value="${esc(q)}" autocomplete="off" enterkeyhint="done" aria-label="सब्ज़ी खोजें">
     ${need().length?`<div class="ns-need"><b>⚠ ये ${need().length} सब्ज़ी अभी बाकी — हर एक दबाकर वज़न या "खत्म" लिखें:</b><div>${need().map(r=>`<button data-nst="${esc(r.it.id)}">${esc(r.it.name)}</button>`).join("")}</div></div>`:R.length?`<p class="note" style="margin:8px 0 0;color:var(--leaf)">✓ आज की सारी सब्ज़ी भर दी</p>`:""}
     <div class="ns-grid" id="nsg">${L.slice(0,q?24:60).map(it=>{const v=N[it.id];return `<button class="ns-t ${v!==undefined&&v!==""?"on":""}" data-nst="${esc(it.id)}">${tileHTML(it)}<span>${esc(it.name)}</span>${v!==undefined&&v!==""?`<b>${num(v)>0?fq(num(v),it.unit):"खत्म"}</b>`:""}</button>`}).join("")||'<p class="note">नहीं मिली — दूसरा नाम लिखें</p>'}</div>
@@ -533,6 +534,7 @@ function nightSheet(){
     <div class="ns-l">${ent.length?ent.map(([id,v])=>{const it=item(id);const c=num(SF.costOf(it));return `<div class="ns-r" data-nse="${esc(id)}"><span class="ns-n">${esc(it.name)}</span><b>${num(v)>0?fq(num(v),it.unit):"खत्म (0)"}</b><small>${c>0&&num(v)>0?"₹"+r2(num(v)*c):""}</small><button class="pp-x" data-nsx="${esc(id)}" aria-label="${esc(it.name)} हटाएँ">✕</button></div>`}).join(""):'<p class="note" style="margin:0">ऊपर खोजें या टाइल दबाएँ — जैसे "आलू 15"</p>'}</div>
     <div class="ns-sum"><span>आज लगभग बचा माल (खरीद भाव से)</span><b>₹${val}</b></div>
     <button class="big" data-nsave ${ent.length&&(!need().length||S.isOwner)?"":"disabled"}>${need().length&&!S.isOwner?"पहले बाकी "+need().length+" सब्ज़ी भरें":sure?"⚠ फिर भी सेव करें":"✓ रात का स्टॉक सेव करें · "+ent.length+" सब्ज़ी"}</button>
+    ${wask?`<div class="ns-wph" role="alert"><b>📷 ${Object.keys(W).length} सब्ज़ी में खराबी लिखी — खराब माल की एक फ़ोटो ले लें</b><span class="note">फ़ोटो से विक्रम जी को पता रहता है कि माल सच में खराब था। फ़ोटो न हो तो भी सेव हो जाएगा।</span><div class="row2" style="margin:6px 0 0"><button class="big" data-nswph>📷 फ़ोटो लें</button><button class="big ghost" data-nswno>बिना फ़ोटो सेव</button></div></div>`:""}
     ${pop?popHTML(pop):""}</div></div>`;
     if(keepFocus){const f=$("#nsq");if(f){f.focus();try{f.setSelectionRange(q.length,q.length)}catch(e){}}}
     if(pop){const f=$("#nsQ");if(f){f.focus();f.select()}}
@@ -568,14 +570,21 @@ function nightSheet(){
       const nd=need();if(nd.length&&!S.isOwner){toast("पहले बाकी "+nd.length+" सब्ज़ी भरें");return}
       /* उपलब्ध से ज़्यादा लिखा → सिर्फ़ "दोबारा तौलें?" (कारण/आँकड़े नहीं), दूसरी बार दबाएँ तो सेव */
       const ov=over();if((ov.length||(nd.length&&S.isOwner))&&!sure){sure=1;draw();toast(ov.length?"⚖️ दोबारा तौलकर देखें: "+ov.map(r=>r.it.name).join(", "):"⚠ "+nd.length+" सब्ज़ी बाकी — फिर भी सेव करें?");return}
+      /* 15-12: रात की खराबी पर फ़ोटो की याद — रोक नहीं, "बिना फ़ोटो सेव" भी */
+      if(Object.keys(W).length&&!S.isOwner&&!S.demo&&!wask){wask=1;draw();return}
+      await doSave(false);
+    }
+    if(e.target.closest("[data-nswno]")){await doSave(false);return}
+    if(e.target.closest("[data-nswph]")){if(window.SF&&SF.takePhoto)SF.takePhoto({kind:"waste",k:"w_"+wid,date:today(),name:today()+"_रात_खराब.jpg"},()=>doSave(true));else await doSave(false);return}
+  };
+  const doSave=async ph=>{
       const items=S.stock.items||(S.stock.items={});let n=0;const now=Date.now(),by=biller();
       Object.keys(N).filter(k=>k.startsWith("__rm_")).forEach(k=>{const id=k.slice(5);if(items[id]&&N[id]===undefined){delete items[id].close;delete items[id].closeBy;delete items[id].closeTs}});
       Object.entries(N).forEach(([id,v])=>{if(id.startsWith("__rm_")||v===""||v==null)return;const o=items[id]||(items[id]={});o.close=num(v);o.closeBy=by;o.closeTs=now;n++});
-      Object.entries(W).forEach(([id,w])=>{const it=item(id);if(!it||!(w>0))return;const o=items[id]||(items[id]={});o.waste=r2((+o.waste||0)+w);(S.stock.wlog||(S.stock.wlog=[])).push({id,name:it.name,unit:it.unit,qty:w,reason:"रात की गिनती में",ts:now,by:S.uid||"",byName:by})});
+      Object.entries(W).forEach(([id,w])=>{const it=item(id);if(!it||!(w>0))return;const o=items[id]||(items[id]={});o.waste=r2((+o.waste||0)+w);(S.stock.wlog||(S.stock.wlog=[])).push({id,name:it.name,unit:it.unit,qty:w,reason:"रात की गिनती में",ts:now,by:S.uid||"",byName:by,wid,...(ph?{ph:1}:{})})});
       S.stock.nightBy=by;S.stock.nightTs=now;S.stock.nightVal=nightVal(Object.fromEntries(Object.entries(N).filter(([k])=>!k.startsWith("__rm_"))));S.stock.nightN=n;
       await saveStock();renderDay();SF.nightDoneSheet();
       if(!S.isOwner&&!(S.close&&S.close.counted!=null&&S.close.counted!==""))setTimeout(()=>toast("💵 अब गल्ला गिनकर लिखें — नीचे 'गल्ला मिलान' में"),1500);
-    }
   };
 }
 /* सेव के बाद: कितने रुपए का माल बचा + कल की खरीद की सलाह (कर्मचारी को बिना बिक्री के आँकड़े) */
@@ -584,6 +593,7 @@ SF.nightDoneSheet=async function(){
   $("#sheet").innerHTML=`<div class="scrim" data-close><div class="sheet px" role="dialog" aria-label="रात का स्टॉक सेव"><div class="grab"></div>
   <div class="done"><div class="tick">✓</div><h3 style="margin:0">रात का स्टॉक सेव हुआ</h3><p class="note" style="margin:4px 0 0">${esc(S.stock.nightBy||"")} · ${ftime(S.stock.nightTs||Date.now())} · ${S.stock.nightN||0} सब्ज़ी</p></div>
   <div class="ns-sum big"><span>आज बचा माल (खरीद भाव से)</span><b>₹${r2(S.stock.nightVal||0)}</b></div>
+  ${!own&&!SF.wasteDone()?`<div class="buynag ns-wn"><b>🗑️ आज की खराबी नहीं लिखी</b><span>कुछ खराब हुआ हो तो लिख दें (फ़ोटो के साथ)</span><div><button class="nag-go" data-wnag="go">🗑️ खराबी लिखें</button><button data-wnag="none">✓ कुछ खराब नहीं हुआ</button></div></div>`:""}
   <div id="nsadv"><p class="note">⏳ कल की खरीद की सलाह बन रही है…</p></div>
   <button class="big ghost" data-close style="margin-top:8px">बंद करें</button></div></div>`;
   $("#sheet").onclick=e=>{if(e.target.matches("[data-close]"))closeSheet()};
@@ -1537,6 +1547,27 @@ document.addEventListener("click",e=>{const b=e.target.closest("[data-nag]");if(
   if(k==="go"){const t=document.querySelector('[data-tab="kharid"]');if(t)t.click()}
   if(k==="none"){const d={by:S.uid||"",byName:biller(),ts:Date.now()};SF.nobuy=d;if(!S.demo&&S.db)S.db.doc("days/"+today()+"/meta/nobuy").set(d).catch(()=>{});toast("ठीक है — आज खरीद की याद नहीं आएगी")}});
 setTimeout(()=>{try{SF.buyNag()}catch(e){}},15*60000);setInterval(()=>{try{SF.buyNag()}catch(e){}},5*60000);
+
+/* 🗑️ 15-12 (विक्रम जी: "खराबी हर रात लिखी जाए — पीली याद, रोक नहीं, फ़ोटो के साथ"): साथी को शाम 7 से रात 11 तक हर 45 मिनट,
+   जब तक आज की कोई खराबी न लिखी हो या "✓ कुछ खराब नहीं हुआ" न दबाया हो (meta/stock.noWaste)। मालिक के फ़ोन पर कभी नहीं। */
+SF.wasteDone=function(){const st=S.stock||{};return !!(st.noWaste||(st.wlog||[]).some(w=>w&&w.qty>0))};
+SF.wasteNag=function(force){
+  if(S.isOwner||!S.db||!biller()||S.billsDate!==today()||SF.wasteDone())return false;
+  const h=new Date().getHours();if(!force&&(h<19||h>=23))return false;
+  if(document.querySelector("#sheet .scrim")||document.getElementById("wasteNag")||document.getElementById("buyNag"))return false;
+  const k="se_wnag_"+today();let last=0;try{last=+localStorage.getItem(k)||0}catch(e){}
+  if(!force&&Date.now()-last<45*60000)return false;
+  try{localStorage.setItem(k,String(Date.now()))}catch(e){}
+  const el=document.createElement("div");el.id="wasteNag";el.className="buynag";el.setAttribute("role","status");
+  el.innerHTML=`<b>🗑️ आज की खराबी अभी नहीं लिखी</b><span>${esc(biller())} जी, जो सब्ज़ी-फल खराब हुआ (सड़ा, सूखा, दबा) उसे फ़ोटो के साथ लिख दें 🙏</span><div><button class="nag-go" data-wnag="go">🗑️ अभी लिखें</button><button data-wnag="later">⏰ बाद में</button><button data-wnag="none">✓ कुछ खराब नहीं हुआ</button></div>`;
+  document.body.appendChild(el);return true;
+};
+SF.setNoWaste=function(){const d={by:S.uid||"",byName:biller(),ts:Date.now()};S.stock=S.stock||{};S.stock.noWaste=d;
+  if(!S.demo&&S.db)S.db.doc("days/"+today()+"/meta/stock").set({noWaste:d},{merge:true}).catch(()=>{});toast("✓ लिख दिया — आज कुछ खराब नहीं हुआ")};
+document.addEventListener("click",e=>{const b=e.target.closest&&e.target.closest("[data-wnag]");if(!b)return;const k=b.dataset.wnag;const el=document.getElementById("wasteNag");if(el)el.remove();
+  if(k==="go"){if(document.querySelector("#sheet .scrim")&&typeof closeSheet==="function")closeSheet();if(window.SR&&SR.wasteSheet)SR.wasteSheet()}
+  if(k==="none"){SF.setNoWaste();const w=document.querySelector(".ns-wn");if(w)w.remove()}});
+setInterval(()=>{try{SF.wasteNag()}catch(e){}},5*60000);
 
 /* 🛒 खरीदा, पर बिक्री में नहीं (विक्रम जी 27-11): पिछले 20 दिन की खरीद में (क) जो सामान बंद है/भाव नहीं — जैसे सर्दी का बथुआ,
    (ख) जो नाम लिखकर खरीदा पर ऐप में सामान ही नहीं — मालिक एक टैप में भाव डालकर चालू करें / नया सामान बनाएँ। WhatsApp-चैट वाली पुरानी खरीद (src chat) नहीं गिनी। */

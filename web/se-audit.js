@@ -38,7 +38,7 @@ SAU.rows=function(d){if(!own())return [];d=d||day();const M={};
   try{if(typeof crmAll==="function")crmAll().filter(x=>x._d===d&&!x._waste).forEach(x=>{const o=g(x.by);o.rm++;o.rmAmt+=n(x.a)})}catch(e){}
   /* 🥀 खराबी (meta/stock.wlog) — ₹100+ बिना फ़ोटो = 🔴 */
   try{if(d===S.billsDate)((S.stock&&S.stock.wlog)||[]).forEach(w=>{if(!w)return;const o=g(w.byName);const it=typeof item==="function"?item(w.id):null;
-    const c=it&&window.SF&&SF.costOf?n(SF.costOf(it)):0,v=Math.round(n(w.qty)*c);o.wst++;o.wstAmt+=v;const bad=v>=100&&!w.ph&&!/रात की गिनती|कॉपी/.test(w.reason||"");if(bad)o.red++;
+    const c=it&&window.SF&&SF.costOf?n(SF.costOf(it)):0,v=Math.round(n(w.qty)*c);o.wst++;o.wstAmt+=v;const bad=v>=100&&!w.ph&&!/कॉपी/.test(w.reason||"");/* 15-12: रात की खराबी पर भी फ़ोटो चाहिए (विक्रम जी) */if(bad)o.red++;
     o.why.push((bad?"🔴 ":"")+"🥀 खराब "+(w.name||"")+" "+(typeof fq==="function"?fq(w.qty,w.unit):n(w.qty))+(w.reason?" ("+w.reason+")":"")+(v?" ≈"+RS(v):"")+(bad?" — फ़ोटो नहीं":""))})}catch(e){}
   /* 💵 गल्ला: गिनती में कम (₹20 से ज़्यादा) · बिना कारण पैसा निकाला */
   try{if(d===S.billsDate&&window.SF){(SF.gcHist?SF.gcHist():[]).forEach(h=>{if(h.diff!=null&&n(h.diff)<-20){const o=g(h.byName);o.gl++;o.red++;o.why.push("🔴 💵 "+TM(h.ts)+" की गिनती में "+RS(-n(h.diff))+" कम (गिना "+RS(n(h.counted))+", होना चाहिए "+RS(n(h.expected))+")")}});

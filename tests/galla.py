@@ -116,6 +116,28 @@ async def main():
         await pg.click('.ns-need [data-nst="tamatar"]'); await pg.fill("#nsQ", "9"); await pg.click("[data-nsok]"); await pg.click("[data-nsave]"); await pg.wait_for_timeout(150)
         assert "फिर भी" in await pg.inner_text("[data-nsave]") and not (await pg.evaluate("(S.stock.items.tamatar||{}).close"))
         await pg.click("[data-nsave]"); await pg.wait_for_timeout(200); assert await pg.evaluate("S.stock.items.tamatar.close") == 9
+        # 15-12: रात की गिनती में बिका-पर-बिना-खरीद वाला सामान भी (सेब/पपीता छूटे थे) + खराबी पर फ़ोटो की याद, रोक नहीं
+        await pg.evaluate("closeSheet();S.stock={items:{}};S.prevStock={tamatar:{close:5}};window._db0=S.dayBills;S.dayBills=[{no:'N1',ts:Date.now(),date:today(),mode:'walk',lines:[{id:'palak',name:'पालक',qty:1,unit:'kg',rate:40,amt:40}],total:40,pay:{cash:40},settled:true}];SF.nightSheet()"); await pg.wait_for_timeout(200)
+        t = await pg.inner_text("#sheet"); assert "2 सब्ज़ी अभी बाकी" in t and await pg.locator('.ns-need [data-nst="palak"]').count() == 1, t[:400]
+        assert "खराब हुआ" in t and await pg.locator(".ns-wl").count() == 1, "खराबी की पीली लाइन"
+        await pg.click('.ns-need [data-nst="palak"]'); await pg.click("[data-ns0]"); await pg.wait_for_timeout(100)
+        await pg.click('.ns-need [data-nst="tamatar"]'); await pg.fill("#nsQ", "4"); await pg.fill("#nsW", "1"); await pg.click("[data-nsok]"); await pg.wait_for_timeout(100)
+        await pg.evaluate("S.demo=false"); await pg.click("[data-nsave]"); await pg.wait_for_timeout(200); await pg.evaluate("S.demo=true")
+        assert await pg.locator(".ns-wph [data-nswph]").count() == 1 and await pg.locator(".ns-wph [data-nswno]").count() == 1, "फ़ोटो की याद"
+        assert not await pg.evaluate("(S.stock.items.tamatar||{}).close"), "फ़ोटो-याद पर अभी सेव नहीं"
+        await pg.screenshot(path=os.path.join(SHOTS, "night-waste-photo.png"))
+        await pg.click("[data-nswno]"); await pg.wait_for_timeout(300)
+        st = await pg.evaluate("[S.stock.items.tamatar.close,S.stock.items.palak.close,(S.stock.wlog||[]).length,!!S.stock.wlog[0].wid,!!S.stock.wlog[0].ph]"); assert st == [4, 0, 1, True, False], st
+        assert await pg.evaluate("SF.wasteDone()") is True
+        # 🗑️ पीली याद (साथी, रोक नहीं): खराबी न लिखी हो तो; "✓ कुछ खराब नहीं हुआ" पर बंद
+        await pg.evaluate("closeSheet();S.dayBills=window._db0;S.stock={items:{}};window._dbs=S.db;S.db={doc:()=>({set:async()=>{}})};localStorage.removeItem('se_wnag_'+today());document.getElementById('buyNag')&&document.getElementById('buyNag').remove()")
+        assert await pg.evaluate("SF.wasteNag(true)") is True and await pg.locator("#wasteNag").count() == 1
+        await pg.screenshot(path=os.path.join(SHOTS, "waste-nag.png"))
+        assert await pg.evaluate("document.documentElement.scrollWidth<=402")
+        await pg.click('#wasteNag [data-wnag="none"]'); await pg.wait_for_timeout(150)
+        assert await pg.locator("#wasteNag").count() == 0 and await pg.evaluate("!!S.stock.noWaste&&SF.wasteDone()&&!SF.wasteNag(true)")
+        await pg.evaluate("S.isOwner=true;S.stock={items:{}};localStorage.removeItem('se_wnag_'+today())"); assert await pg.evaluate("SF.wasteNag(true)") is False, "मालिक को याद नहीं"
+        await pg.evaluate("S.isOwner=false;S.db=window._dbs")
         # ⏳ पिछले दिन के बाकी बिल साथी को भी दिखें
         await pg.evaluate("closeSheet();SB.old=[{no:'OLD1',date:dayPlus(today(),-1),ts:Date.now()-864e5,total:80,partyName:'रमेश जी',settled:false,pay:{},lines:[]}]")
         h = await pg.evaluate("SB.pendingHTML()"); assert "पिछले दिन के 1 बिल" in h and "OLD1" in h and "₹80" not in h.split("</b>")[0], h
