@@ -39,7 +39,7 @@ def fetch(d):
     if not ix: return
     dates = val({"mapValue": {"fields": ix.get("fields", {})}}).get("d", {}) or {}
     os.makedirs(f"{d}/claude/in", exist_ok=True)
-    for day, ts in sorted(dates.items())[-15:]:
+    for day, ts in sorted(dates.items())[-62:]:  # 15-12: 30 दिन एक साथ दोबारा भेजें तो सब आएँ
         p = f"{d}/claude/in/{day}.json"
         if os.path.exists(p) and json.load(open(p)).get("ts") == ts: continue
         doc = rest("cx_" + day)

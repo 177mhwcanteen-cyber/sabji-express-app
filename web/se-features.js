@@ -792,6 +792,23 @@ ${SF.copyAuditText()}
 ---
 (ऊपर की हिदायत के हिसाब से A से F तक जवाब दें।)
 `;
+  /* 🤖 15-12 (177 जैसा): निजी हिसाब-रिपो sabji-hisab के "आज का सच" के लिए मशीन-डेटा — पूरा पैक ताले में ही जाता है।
+     कोई समय-मुहर नहीं (वरना हर 30 मिनट बिना बदलाव भी नया पैक जाता); कुछ भी गड़बड़ हो तो बस यह हिस्सा छूटे, पैक वैसा ही। */
+  try{const W=(S.stock&&S.stock.wlog)||[],P=livePurch();
+    const J={v:1,org:"sabji",date:d,app:(window.SE&&SE.version)||"",
+      bills:{n:all.length,cancel:all.length-bills.length,sale:sale.length,inst:inst.length,due:sale.filter(b=>b.settled===false).length},
+      money:{sales:M.sales,cash:sum(sale,b=>b.pay&&b.pay.cash),upi:sum(sale,b=>b.pay&&b.pay.upi),udhar:sum(sale,b=>b.pay&&b.pay.udhar),
+        inst:M.instVal,buy:M.buyAll,openVal:M.openVal,closeVal:M.closeVal,profit:M.profit,expSale:M.expSale,gap:M.gap},
+      galla:C?{float:C.float,cashSale:C.cashSale,jama:C.jamaCash,out:C.khCash,gIn:C.gIn||0,gOut:C.gOut||0,prev:C.prev==null?null:C.prev,
+        counted:C.counted==null?null:C.counted,diff:C.diff==null?null:C.diff,kharch:C.khAll,by:(S.close&&S.close.byName)||"",at:(S.close&&S.close.ts)||0}:null,
+      night:{by:(S.stock&&S.stock.nightBy)||"",at:(S.stock&&S.stock.nightTs)||0,miss:rows.filter(r=>r.close==null&&r.avail>0).map(r=>r.it.name)},
+      stock:rows.map(r=>({id:r.it.id,n:r.it.name,u:r.it.unit,prev:r.prev,buy:r.buyQ,cost:r.rate,sold:r.saleQ,inst:r.instQ,waste:r.waste,
+        exp:r2(Math.max(0,r.expect)*1000)/1000,close:r.close,short:r.short,sp:num(r.it.sale)})),
+      waste:W.map(w=>({ts:w.ts,n:w.name,q:num(w.qty),u:w.unit,why:w.reason||"",by:w.byName||"",ph:w.ph||w.photo?1:0})),
+      purch:{n:P.length,total:sum(P,p=>p.total),noPhoto:P.filter(p=>!((p.photos&&p.photos.length)||p.photoPending)).length},
+      ex:ex.map(e=>({k:e[0],no:String(e[1]||""),at:e[2]||"",by:e[3]||"",what:e[4]||"",note:String(e[5]||"")})),
+      staff:Object.entries(staff).map(([k,o])=>({n:k,bills:o.n,first:o.first,last:o.last,sale:r2(o.sale),cash:r2(o.cash),upi:r2(o.upi),udhar:r2(o.ud),inst:r2(o.inst)}))};
+    t+="\n<!--JSON\n"+JSON.stringify(J)+"\nJSON-->\n"}catch(e){}
   return t;
 };
 const dOf=ts=>today(new Date(ts));

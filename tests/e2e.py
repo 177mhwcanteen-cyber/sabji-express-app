@@ -955,6 +955,10 @@ async def main():
         pack = await pg.evaluate("SF.auditPack()")
         open(f"{SHOTS}/audit-pack.txt", "w", encoding="utf8").write(pack)
         assert "AI के लिए हिदायत" in pack and "माल का मिलान" in pack and "XYZ" in pack and "थैली" in pack and "शकरकंद" in pack, pack[:400]
+        # 🤖 15-12: निजी हिसाब-रिपो के लिए मशीन-डेटा (177 जैसा <!--JSON … JSON-->)
+        import re as _re
+        mj = _re.search(r"<!--JSON\n([\s\S]*?)\nJSON-->", pack); assert mj, "मशीन-डेटा नहीं"
+        jd = json.loads(mj.group(1)); assert jd["org"] == "sabji" and jd["stock"] and "money" in jd and "night" in jd, list(jd)
         await pg.click("[data-audcopy]"); await pg.wait_for_timeout(1200)
         clip = await pg.evaluate("navigator.clipboard.readText()")
         assert "ऑडिट पैक" in clip, clip[:100]
