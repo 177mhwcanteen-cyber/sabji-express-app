@@ -892,6 +892,7 @@ async def main():
           M[k]['SE-79K9BE']={no:'SE-79K9BE',date:'2026-11-03',ts:Date.now()-3600e3,by:'u_mukesh',byName:'Mukesh Bhai Sub Ex',mode:'udhar',partyId:'p_mr',partyName:'marwar rasoi',
             lines:[{id:'kheera',name:'खीरा',unit:'kg',qty:7,rate:50,amt:350},{id:'dhaniya',name:'धनिया',unit:'kg',qty:1,rate:180,amt:180}],sub:530,total:530,disc:0,pay:{cash:0,upi:0,udhar:530},payMode:'udhar',settled:true,cancelled:false};
           M.ledger=M.ledger||{};M.ledger['SE-79K9BE']={ts:Date.now(),date:'2026-11-03',partyId:'p_mr',partyName:'marwar rasoi',type:'udhar',amt:530,billNo:'SE-79K9BE'};
+          {const it=item('dhaniya');if(it&&!(+it.cost>0)){it.cost=120;if(M.items&&M.items.dhaniya)M.items.dhaniya.cost=120}} /* 15-12: नकली ख़रीद भाव */
           M.purchases=M.purchases||{};M.purchases['pt_inst']={date:'2026-11-03',ts:Date.now(),lines:[{id:'kheera',qty:20,rate:30,amt:600}]};
           delete M.ownerCfg.flags.inst1;SR._inst=0;SR._instDone=0;await SR.applyInst(S.db,{...SR.INST1,force:true});
           const b=M[k]['SE-79K9BE'];const once=JSON.stringify(b);SR._instDone=0;await SR.applyInst(S.db,{...SR.INST1,force:true});
