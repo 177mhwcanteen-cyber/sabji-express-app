@@ -275,10 +275,22 @@ async def main():
         await pg.click('[data-tab="bill"]'); await pg.wait_for_timeout(200)
         await pg.click("[data-ratemode]"); await pg.wait_for_timeout(200)
         await pg.click('#grid [data-item="lauki"]'); await pg.wait_for_selector("#rnIn")
-        # 15-12: 10-12 की भाव-सूची (BOARD4) से लौकी ₹60 है; साथी 30%+ कम नहीं कर सकता, इसलिए 50
+        # 15-12: 10-12 की भाव-सूची (BOARD4) से लौकी ₹60 है। 30%+ कम (₹30) = रोक नहीं, पीली चेतावनी; दोबारा दबाने पर लगे, priceLog w:1
+        await pg.fill("#rnIn", "30"); await pg.press("#rnIn", "Enter"); await pg.wait_for_timeout(300)
+        wtxt = await pg.evaluate("(()=>{const w=document.getElementById('rnW');return w&&!w.hidden?w.textContent:''})()")
+        assert "विक्रम जी की रिपोर्ट" in wtxt and await pg.evaluate("window.__MOCK__.items.lauki.sale") == 60, wtxt
+        await pg.press("#rnIn", "Enter"); await pg.wait_for_timeout(400)
+        assert await pg.evaluate("window.__MOCK__.items.lauki.sale") == 30, "low rate must save on 2nd press"
+        assert any(v.get("w") == 1 and v["new"] == 30 for v in (await pg.evaluate("Object.values(window.__MOCK__.priceLog||{})"))), "priceLog w:1"
+        print("staff low rate: yellow warning, saved on 2nd press, w:1 ok")
+        await pg.click('#grid [data-item="lauki"]'); await pg.wait_for_selector("#rnIn")
+        await pg.fill("#rnIn", "40"); await pg.press("#rnIn", "Enter"); await pg.wait_for_timeout(400)
+        if await pg.evaluate("!!document.getElementById('rnW')&&!document.getElementById('rnW').hidden"): await pg.press("#rnIn", "Enter"); await pg.wait_for_timeout(400)  # खरीद से नीचे = चेतावनी
+        await pg.click('#grid [data-item="lauki"]'); await pg.wait_for_selector("#rnIn")
         await pg.fill("#rnIn", "50"); await pg.press("#rnIn", "Enter"); await pg.wait_for_timeout(400)
+        if await pg.evaluate("!!document.getElementById('rnW')&&!document.getElementById('rnW').hidden"): await pg.press("#rnIn", "Enter"); await pg.wait_for_timeout(400)  # खरीद से नीचे = चेतावनी
         lk = await pg.evaluate("window.__MOCK__.items.lauki")
-        assert lk["sale"] == 50 and lk["rateByName"] == "कमल भाई" and lk["ratePrev"] == 60, lk
+        assert lk["sale"] == 50 and lk["rateByName"] == "कमल भाई" and lk["ratePrev"] == 40, lk
         assert any(v["name"] == "लौकी" and v["new"] == 50 for v in (await pg.evaluate("Object.values(window.__MOCK__.priceLog||{})")))
         await pg.click("[data-ratemode]"); await pg.wait_for_timeout(200)
         assert not await pg.query_selector("#grid .mg"), "staff must not see margin"
@@ -559,6 +571,9 @@ async def main():
         await pg.evaluate("SF.dseg='all';SF.dsegApply()")
         await pg.screenshot(path=f"{SHOTS}/12-owner-day.png", full_page=True)
         assert await pg.query_selector("#p-day .obrief") and "खरीद दर्ज" in await pg.inner_text("#p-day .obrief"), "owner brief missing"
+        lr = await pg.evaluate("(()=>{const h=SR.lowRatesHTML();return h||('LOG:'+JSON.stringify((S.priceLog||[]).filter(l=>l.w)))})()")
+        assert "बहुत कम भाव" in lr and "लौकी" in lr, "owner red low-rate card: " + lr[:200]
+        print("owner red low-rate card ok")
         txt = await pg.inner_text("#p-day")
         assert "असली मुनाफ़ा" in txt, txt[:300]
         assert "रात का मिलान" in txt and "प्याज" in txt, txt[:600]

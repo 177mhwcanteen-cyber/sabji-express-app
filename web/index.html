@@ -1681,7 +1681,7 @@ function renderReport(){
     ...(window.SFM&&SFM.html?[R("firms","long","🏢","सभी फर्म · 177 MH का महीना","",()=>SFM.html())]:[])];
   const G={day:"📅 आज का हिसाब",item:"🥬 सब्ज़ी और माल",party:"👥 ग्राहक और पार्टी",long:"🗓️ लंबा समय और औज़ार"};
   let fav=[];try{fav=JSON.parse(lsGet("rep_fav")||(window.SFM?'["full","items","firms"]':'["full","items","galla"]'))}catch(e){}
-  const alerts=(window.SCL?SCL.cardHTML():"")+(window.SF?SF.cancelReqsHTML():"")+(window.SF&&SF.hiRateHTML?SF.hiRateHTML():"")+(window.SB?SB.editsHTML():"")+(window.SR?SR.pendingItemsHTML():"")+(window.SX&&SX.ownAlertsHTML?SX.ownAlertsHTML():"")+(window.SF&&SF.buyGapHTML?SF.buyGapHTML():"")+cartRmHTML()+guardHTML();
+  const alerts=(window.SCL?SCL.cardHTML():"")+(window.SF?SF.cancelReqsHTML():"")+(window.SF&&SF.hiRateHTML?SF.hiRateHTML():"")+(window.SR&&SR.lowRatesHTML?SR.lowRatesHTML():"")+(window.SB?SB.editsHTML():"")+(window.SR?SR.pendingItemsHTML():"")+(window.SX&&SX.ownAlertsHTML?SX.ownAlertsHTML():"")+(window.SF&&SF.buyGapHTML?SF.buyGapHTML():"")+cartRmHTML()+guardHTML();
   const GO={daybook:"bills",kharch:"day",stock:"day",ledger:"udhar",route:"route"};REP.forEach(r=>{if(GO[r.id])r.tab=GO[r.id]});
   const sel=REP.find(r=>r.id===S.repSel&&!r.tab);
   const row=r=>`<div class="rp-r${r.warn?" warn":""}"><button type="button" class="rp-go" ${r.tab?`data-rtab="${r.tab}"`:`data-rsel="${r.id}"`}><i>${r.ic}</i><b>${r.t}</b>${r.hint?`<small>${esc(r.hint)}</small>`:""}<em>${r.tab?"↗":"›"}</em></button><button type="button" class="rp-st${fav.includes(r.id)?" on":""}" data-rfav="${r.id}" aria-label="पसंदीदा">${fav.includes(r.id)?"★":"☆"}</button></div>`;
@@ -1763,7 +1763,7 @@ function renderSettings(){
     <button class="big" data-additem>जोड़ें</button></div>
   <input type="file" id="photoIn" accept="image/*" hidden>
   <h3 style="margin:0 0 6px">रेट बदलने का रिकॉर्ड</h3><p class="note" style="margin:0 0 8px">किसने, कब, कौन सा रेट बदला — पिछले 30 बदलाव।</p>
-  <div class="list">${S.priceLog.length?S.priceLog.map(l=>`<div class="li"><div class="mid"><b>${esc(l.name)} · ${l.field==="sale"?"बिक्री":"खरीद"} रेट</b><span>${fdate(today(new Date(l.ts)))} ${ftime(l.ts)} · ${esc(l.byName||"")}</span></div><div class="rt">${rs(l.old)} → ${rs(l.new)}</div></div>`).join(""):'<div class="empty">अभी कोई बदलाव दर्ज नहीं</div>'}</div>`;
+  <div class="list">${S.priceLog.length?S.priceLog.map(l=>`<div class="li"${l.w?' style="border-left:4px solid var(--chili)"':""}><div class="mid"><b${l.w?' style="color:var(--chili)"':""}>${l.w?"🔴 ":""}${esc(l.name)} · ${l.field==="sale"?"बिक्री":"खरीद"} रेट</b><span>${fdate(today(new Date(l.ts)))} ${ftime(l.ts)} · ${esc(l.byName||"")}</span></div><div class="rt">${rs(l.old)} → ${rs(l.new)}</div></div>`).join(""):'<div class="empty">अभी कोई बदलाव दर्ज नहीं</div>'}</div>`;
 ;setTimeout(setNav,0)}
 /* 🧭 सेटिंग लंबी है — ऊपर "सीधे जाएँ" पट्टी: हर हिस्से का चिह्न + 1-2 शब्द, टैप = वहीं पहुँचें (कुछ छिपता नहीं) */
 function setNav(){const P=$("#p-set");if(!P)return;const old=P.querySelector(".snav");if(old)old.remove();

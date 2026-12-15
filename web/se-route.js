@@ -768,6 +768,11 @@ SR.wasteSheet=function(id){
   };
   setTimeout(()=>{const x=$("#wQ");if(x)x.focus()},60);
 };
+/* 🔴 15-12: साथी ने 30%+ कम / खरीद से नीचे भाव लगाया (priceLog w:1) — मालिक की रिपोर्ट में लाल, पिछले 7 दिन */
+SR.lowRatesHTML=function(){if(!S.isOwner)return "";const from=Date.now()-7*864e5;
+  const L=(S.priceLog||[]).filter(l=>l.w&&l.ts>=from);if(!L.length)return "";
+  return `<div class="card2" style="border:2px solid var(--chili);margin-bottom:10px"><h3 style="margin:0 0 6px;color:var(--chili)">🔴 बहुत कम भाव लगाया गया (${L.length})</h3><p class="note" style="margin:0 0 6px">साथी ने पिछले भाव से 30%+ कम या खरीद से नीचे भाव लगाया — बिलिंग नहीं रुकी, आप देख लें।</p><div class="list">${L.map(l=>`<div class="li"><div class="mid"><b style="color:var(--chili)">${esc(l.name)}</b><span>${fdate(today(new Date(l.ts))).slice(0,5)} ${ftime(l.ts)} · ${esc(l.byName||"")}</span></div><div class="rt" style="color:var(--chili)">${rs(l.old)} → ${rs(l.new)}</div></div>`).join("")}</div></div>`;
+};
 /* ✏️ भाव बदलना — कर्मचारी भी; मालिक को खबर */
 SR.rateChipHTML=function(){return S.rateMode?`<button class="chip ratechip on" data-ratemode>✏️ भाव बदलने का मोड — सामान दबाएँ · बंद ✕</button>`:`<button class="chip ratechip" data-ratemode>✏️ भाव बदलें</button>`};
 SR.rateSheet=function(it){
@@ -777,15 +782,20 @@ SR.rateSheet=function(it){
     <div class="qh">${tileHTML(it)}<div class="qn"><b>✏️ ${esc(it.name)}</b><span>अभी का भाव ${rs(old)}/${u}</span></div><button class="x" data-close aria-label="बंद करें">✕</button></div>
     <div class="qrow"><label class="qf"><span>नया ₹</span><input id="rnIn" inputmode="decimal" autocomplete="off" placeholder="${old}"><span>/${u}</span></label></div>
     ${S.isOwner&&cost>0?`<p class="note" id="rnM" style="margin:0">खरीद ${rs(cost)}/${u}</p>`:""}
+    <p class="note" id="rnW" hidden style="margin:0;padding:8px 10px;border-radius:10px;background:var(--warn-bg);color:var(--warn-ink);font-weight:700"></p>
     <button class="big" data-rnsave>✓ नया भाव लगाएँ</button>
     ${S.isOwner?"":`<p class="note" style="margin:0;text-align:center">नया भाव सबके फोन में तुरंत लग जाएगा</p>`}</div>`;
   const I=$("#rnIn");
   $("#sheet").oninput=()=>{const n=num(I.value),m=$("#rnM");if(m&&n>0)m.innerHTML=`खरीद ${rs(cost)} → बिक्री ${rs(n)} · मुनाफ़ा <b style="color:${n>cost?"var(--leaf)":"var(--chili)"}">${Math.round((n-cost)/cost*100)}%</b>`};
   const save=async()=>{const n=r2(num(I.value));if(!(n>0)){toast("नया भाव लिखें");return}if(n===old){closeSheet();return}
-    /* 28-11: साथी कोई भी भाव लगा सकता था (खरीद से भी कम) — अब 30% से ज़्यादा कम या खरीद भाव से नीचे सिर्फ़ विक्रम जी (साथी को खरीद भाव नहीं दिखता) */
-    if(!S.isOwner&&!S.demo&&((old>0&&n<old*0.7)||(cost>0&&n<cost))){toast("🔒 इतना कम भाव सिर्फ़ विक्रम जी लगा सकते हैं — उनसे पूछें");return}
+    /* 15-12 (विक्रम जी): रोक हटी — 177 जैसा "बिलिंग कभी न रुके"। साथी 30%+ कम या खरीद से नीचे भाव लगाए तो
+       शीट में पीली चेतावनी, दोबारा दबाने पर लग जाता है; priceLog में w:1 → विक्रम जी की रिपोर्ट में लाल (SR.lowRatesHTML)।
+       साथी को खरीद भाव कभी नहीं दिखता। */
+    const low=!S.isOwner&&((old>0&&n<old*0.7)||(cost>0&&n<cost));
+    if(low&&I.dataset.armed!==String(n)){I.dataset.armed=String(n);const w=$("#rnW");if(w){w.hidden=false;w.textContent="⚠ यह भाव पहले से बहुत कम है ("+rs(old)+" → "+rs(n)+")। यह विक्रम जी की रिपोर्ट में लाल दिखेगा। पक्का हो तो फिर से दबाएँ।"}return}
+    const lg={itemId:it.id,name:it.name,field:"sale",old,new:n,ts:Date.now(),by:S.uid||"",byName:biller(),...(low?{w:1}:{})};
     try{if(!S.demo){await S.db.collection("items").doc(it.id).update({sale:n,rateTs:Date.now(),rateBy:S.uid||"",rateByName:biller(),ratePrev:old});
-        await S.db.collection("priceLog").doc("r"+Date.now().toString(36)).set({itemId:it.id,name:it.name,field:"sale",old,new:n,ts:Date.now(),by:S.uid||"",byName:biller()})}
+        await S.db.collection("priceLog").doc("r"+Date.now().toString(36)).set(lg)}
       it.sale=n;closeSheet();refreshAfterCart();toast("✏️ "+it.name+": "+rs(old)+" → "+rs(n))}
     catch(e){toast("भाव नहीं बदला: "+(e.code||""))}};
   $("#sheet").onkeydown=e=>{if(e.key==="Enter"){e.preventDefault();save()}};
