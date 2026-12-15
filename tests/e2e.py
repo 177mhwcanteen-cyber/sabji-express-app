@@ -534,6 +534,7 @@ async def main():
         await pg.click('[data-tab="label"]'); await pg.wait_for_timeout(200)
         await pg.evaluate("document.querySelector('#p-label [data-lpick=\"\"]')&&document.querySelector('#p-label [data-lpick=\"\"]').click()"); await pg.wait_for_timeout(150)
         await pg.click('[data-ltype="kirana"]'); await pg.wait_for_timeout(150)
+        await pg.evaluate("(()=>{const m={name:'मशरूम',cat:'sabzi',unit:'pc',sale:70,active:true,plu:977,order:99};(window.__MOCK__.items=window.__MOCK__.items||{}).mushroomT=m;if(!item('mushroomT'))S.items.push({id:'mushroomT',...m})})()")  # 15-12: सामान की सूची दोबारा आए तो भी रहे
         await pg.fill("#p-label #lq", "मशरूम"); await pg.wait_for_timeout(200)  # 15-12: सूची 60 तक ही, 10-12 की भाव-सूची के बाद मशरूमT उससे नीचे
         await pg.click('#p-label [data-lpick="mushroomT"]'); await pg.wait_for_timeout(300)
         await pg.locator(".lprev canvas").screenshot(path=f"{SHOTS}/13b-label-mushroom.png")
