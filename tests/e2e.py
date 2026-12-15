@@ -35,7 +35,7 @@ async def wf(pg, expression, timeout=30000, polling=100):
 
 
 async def page(b, mock, users, cfg=True):
-    ctx = await b.new_context(viewport={"width": 400, "height": 860}, service_workers="block", geolocation={"latitude": 25.7712, "longitude": 71.3521, "accuracy": 12}, permissions=["geolocation", "clipboard-read", "clipboard-write"])
+    ctx = await b.new_context(viewport={"width": int(os.environ.get("VW", "400")), "height": 860}, service_workers="block", geolocation={"latitude": 25.7712, "longitude": 71.3521, "accuracy": 12}, permissions=["geolocation", "clipboard-read", "clipboard-write"])
     pg = await ctx.new_page()
     pg.on("pageerror", lambda e: errs.append("pageerror: " + str(e)))
     pg.on("console", lambda m: m.type == "error" and errs.append("console: " + m.text))

@@ -1,0 +1,55 @@
+# 🧪 पूरा टेस्ट (15-12-2026, विक्रम जी: "हर हिस्से के बाद पूरा टेस्ट, 360px स्क्रीनशॉट")
+# Claude की शाखा (claude/**) पर हर push पर, या हाथ से — नकली Firebase के साथ हर टेस्ट + स्क्रीनशॉट (artifact "shots").
+# कुछ भी छपता/चढ़ता नहीं; सार्वजनिक रिपो पर GitHub के मिनट मुफ़्त हैं।
+name: test
+
+on:
+  push:
+    branches: ["claude/**"]
+    paths-ignore: ["docs/**", "**/*.md", "checks/**", "apps-script/**"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: test-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: npm ci
+      - run: pip install playwright && python -m playwright install --with-deps chromium
+      - run: npm run build
+      # ⛔ टेस्ट कभी सीधे web/ पर नहीं — www (बिल्ड की नकल) पर
+      - name: सारे टेस्ट
+        run: |
+          mkdir -p shots; : > shots/RESULT.txt; FAIL=0
+          run(){ n="$1"; shift; echo "::group::$n"; if timeout 900 "$@" > "shots/$n.log" 2>&1; then echo "✅ $n" | tee -a shots/RESULT.txt; else echo "❌ $n" | tee -a shots/RESULT.txt; FAIL=1; tail -40 "shots/$n.log"; fi; echo "::endgroup::"; }
+          run e2e     python tests/e2e.py www shots/e2e
+          run galla   python tests/galla.py www shots/galla
+          run kamiyan python tests/kamiyan.py www shots/kamiyan
+          run khata   python tests/khata.py www shots/khata
+          run claude  python tests/claude.py www
+          [ -f tests/hisab_guard.py ] && run guard python tests/hisab_guard.py . || true
+          # 📱 360px पर हर टैब/शीट की फोटो (उजली + अँधेरी) — shots/360/gallery
+          GALLERY=1 VW=360 run e2e-360 python tests/e2e.py www shots/360
+          cat shots/RESULT.txt >> "$GITHUB_STEP_SUMMARY"
+          if [ $FAIL = 0 ]; then echo "✅ पूरा टेस्ट पास" | tee -a "$GITHUB_STEP_SUMMARY"; else exit 1; fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: shots
+          path: shots
+          retention-days: 7
