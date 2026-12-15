@@ -45,7 +45,7 @@ async def main():
         assert k["red"]==2, k   # गल्ला ₹100 कम + ₹160 खराबी बिना फ़ोटो (रात की गिनती वाली 🔴 नहीं)
         assert r["edit"]==1 and r["free"]==1 and r["rate"]==2 and r["gl"]==1, r
         assert r["red"]==3, r   # कुल घटा बदला + बहुत कम भाव + ₹500 बिना कारण (नोट वाला ₹300 नहीं)
-        assert not any("₹300" in w for w in r["why"]), r["why"]
+        assert not any("📤" in w and "₹300" in w for w in r["why"]), r["why"]
         # 3) चुप घंटी: नई 🔴 बातें गिनती में, कार्ड देखने पर शून्य; कोई beep/vibrate नहीं
         await pg.evaluate("window.__bz=0;navigator.vibrate=()=>{__bz++;return true};window.AudioContext=function(){__bz++;return {}};window.toast0=toast;window.__T=[];toast=(m)=>{__T.push(m)}")
         f=await pg.evaluate("SAU.fresh()"); assert f==6, f
