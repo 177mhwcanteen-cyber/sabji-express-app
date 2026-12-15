@@ -42,7 +42,8 @@ service cloud.firestore {
 
     match /days/{date}/bills/{no} {
       allow read: if active();
-      allow create: if active() && request.resource.data.by == request.auth.uid;
+      // 15-12: मालिक का फोन साथी के अटके बिल (days/_obx) उसी साथी के नाम से चढ़ा सके (OBR)
+      allow create: if isOwner() || (active() && request.resource.data.by == request.auth.uid);
       // कर्मचारी सिर्फ़ ग्राहक का नंबर / उधार पर्ची भेजने का समय जोड़ सकते हैं
       // सेटल होने से पहले बनाने वाला खुद बदल/सेटल कर सकता है (हर बदलाव edits में दर्ज); सेटल के बाद ताला
       allow update: if isOwner() || (active() && (noChange() || onlyKeys(['custPhone', 'udSent'])))

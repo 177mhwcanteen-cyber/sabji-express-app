@@ -42,6 +42,7 @@ jobs:
           run kamiyan python tests/kamiyan.py www shots/kamiyan
           run khata   python tests/khata.py www shots/khata
           run claude  python tests/claude.py www
+          run obq     python tests/obq.py www
           [ -f tests/hisab_guard.py ] && run guard python tests/hisab_guard.py . || true
           # 📱 360px पर हर टैब/शीट की फोटो (उजली + अँधेरी) — shots/360/gallery
           GALLERY=1 VW=360 run e2e-360 python tests/e2e.py www shots/360

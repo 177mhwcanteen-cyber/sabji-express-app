@@ -1065,7 +1065,8 @@ async function saveBill(){
   const item={bill,done:{}};let offline=false;
   try{if(navigator.onLine===false)throw {code:"offline"};await commitBill(item)}
   catch(err){
-    if(err&&(err.code==="invalid-argument"||err.code==="invalid_argument"||err.code==="permission-denied")){S.saving=false;drawCheckout();toast("बिल सेव करने की अनुमति नहीं है — विक्रम जी से खाता चालू करवाएँ");return}
+    /* 15-12 (177 का नियम 16 — बिलिंग कभी न रुके): पहले "अनुमति नहीं" पर बिल रुक जाता था (return) — अब बिल फोन की कतार में, कारण दर्ज, विक्रम जी के फोन से चढ़ेगा (OBR) */
+    if(err&&(err.code==="invalid-argument"||err.code==="invalid_argument"||err.code==="permission-denied")){bill.saveErr=String(err.code);try{if(window.SEW)SEW.report("bill-save "+err.code+" — बिल कतार में",{no:bill.no})}catch(x){}}
     offline=true;bill.pending=true;item.localStock=true;
     for(const [id,d] of trackedPairs(lines,-1)){const cur=+(S.pstock[id]?.qty)||0;S.pstock[id]={...(S.pstock[id]||{}),qty:r2(cur+d)}}
     const o=outbox();o.push(item);saveOutbox(o);
@@ -1343,7 +1344,7 @@ function myToday(){const me=biller();const bl=liveBills().filter(b=>b.byName===m
 async function beat(){
   if(S.demo||!S.db||!biller()||document.hidden)return;
   const t=myToday();
-  try{await S.db.collection("presence").doc(hkey(biller())).set({name:biller(),ts:Date.now(),owner:!!S.isOwner,cart:cartTotal(),tabs:S.bt.length,n:t.n,amt:t.amt,pending:outbox().length})}catch(e){}
+  try{await S.db.collection("presence").doc(hkey(biller())).set({name:biller(),ts:Date.now(),owner:!!S.isOwner,cart:cartTotal(),tabs:S.bt.length,n:t.n,amt:t.amt,pending:outbox().length,obErr:S.obErr||""})}catch(e){}
 }
 function agoTxt(ts){const m=Math.round((Date.now()-ts)/60000);return m<1?"अभी":m<60?m+" मिनट पहले":Math.round(m/60)+" घंटे पहले"}
 function liveHTML(){
@@ -1386,20 +1387,55 @@ async function flushOutbox(){
   if(flushing||S.demo||!S.db)return;let o=outbox();if(!o.length){netbar();return}
   if(navigator.onLine===false){netbar();return}
   flushing=true;netbar("sync");let sent=0;
-  for(const item of [...o]){try{await commitBill(item);o=outbox().filter(x=>x.bill.no!==item.bill.no&&x.bill.no!==item.bill.noWas);saveOutbox(o);sent++;if(item.bill.noWas)toast("⚠ बिल "+item.bill.noWas+" का नंबर दूसरे फोन से टकराया — नया नंबर "+item.bill.no+" (दोनों बिल सुरक्षित)")}catch(e){const cur=outbox();const i=cur.findIndex(x=>x.bill.no===item.bill.no||x.bill.no===item.bill.noWas);if(i>-1){cur[i]=item;saveOutbox(cur)}break}}
-  flushing=false;netbar();if(sent){toast("✅ "+sent+" बिल सर्वर पर भेज दिए");beat()}
+  /* 🚨 15-12 (177 से, 10-12 वाला सुधार): पहले एक भी बिल अटका तो break — पीछे के सारे बिल रुके रहते और कारण कहीं नहीं दिखता था।
+     अब: पक्की गलती (अनुमति/गलत डेटा) वाला बिल अलग, बाकी आगे जाएँ; कारण पट्टी पर + Sentry में; 3 बार अटका बिल विक्रम जी के फोन से चढ़े (OBR).
+     सिर्फ़ नेट/कोटा वाली गलती पर रुको (तब बाकी भी नहीं जाएँगे)। */
+  try{for(const item of [...o]){
+    try{await commitBill(item);o=outbox().filter(x=>x.bill.no!==item.bill.no&&x.bill.no!==item.bill.noWas);saveOutbox(o);sent++;S.obErr="";if(item.bill.noWas)toast("⚠ बिल "+item.bill.noWas+" का नंबर दूसरे फोन से टकराया — नया नंबर "+item.bill.no+" (दोनों बिल सुरक्षित)")}
+    catch(e){const code=String(e&&(e.code||e.name)||"unknown"),msg=String(e&&(e.message||e.msg)||(code==="timeout"?"नेट धीमा — समय पर जवाब नहीं":"")||"").slice(0,140),hard=OBR.hard(code);S.obErr=code;
+      const cur=outbox();const i=cur.findIndex(x=>x.bill.no===item.bill.no||x.bill.no===item.bill.noWas);
+      if(i>-1){const pe=cur[i].err||{};cur[i]=item;cur[i].err={c:code,m:msg,ts:Date.now(),n:(pe.c===code?(+pe.n||0):0)+1,rep:pe.c===code?pe.rep:0};
+        if(!cur[i].err.rep){cur[i].err.rep=1;try{window.SEW&&SEW.report("बिल कतार में अटका: "+code+" — "+msg,{bill:item.bill.no,n:cur.length,hard})}catch(x){}}saveOutbox(cur)}
+      if(!hard)break}}}
+  finally{flushing=false}
+  netbar();if(sent){toast("✅ "+sent+" बिल सर्वर पर भेज दिए");beat()}
+  try{await OBR.rescue()}catch(e){}
 }
+/* 🛟 OBR = अटके बिल का बचाव (177 से): साथी के फोन की कतार में जो बिल पक्की गलती से 3 बार अटके, वे days/_obx/meta/<id> में
+   (साथी लिख सकते हैं) → विक्रम जी का फोन उन्हें commitBill से असली जगह चढ़ाता है और डिब्बा मिटाता है; स्टॉक एक ही बार (done.s)।
+   कुछ भी मिटता नहीं जब तक असली जगह चढ़ न जाए। */
+var OBR={
+  hard:c=>/permission|invalid|not-found|failed-precondition|already-exists|out-of-range|unimplemented|data-loss/i.test(String(c||"")),
+  key:no=>String(S.uid||"x").slice(0,12)+"_"+String(no).replace(/[^\w-]/g,"_"),
+  async rescue(){if(S.demo||!S.db||S.isOwner||navigator.onLine===false)return 0;const L=outbox().filter(x=>x.err&&OBR.hard(x.err.c)&&(+x.err.n||0)>=3);if(!L.length)return 0;let n=0;
+    for(const it of L){try{const clean=JSON.parse(JSON.stringify({bill:it.bill,done:it.done||{},localStock:!!it.localStock}));
+        await withTimeout(S.db.collection("days/_obx/meta").doc(OBR.key(it.bill.no)).set({item:clean,by:S.uid||"",byName:biller(),ts:Date.now(),err:it.err}),9000);
+        saveOutbox(outbox().filter(x=>x.bill.no!==it.bill.no));n++}catch(e){break}}
+    if(n){netbar();toast("🛟 "+n+" अटके बिल विक्रम जी के फोन से चढ़ेंगे — बिक्री सुरक्षित")}return n},
+  left:[],done:0,lastRun:0,
+  async owner(){if(S.demo||!S.db||!S.isOwner||OBR._run)return 0;OBR._run=1;let n=0,bad=0;const left=[];
+    try{const s=await S.db.collection("days/_obx/meta").get();
+      for(const d of s.docs){const x=d.data()||{},it=x.item;if(!it||!it.bill||!it.bill.no)continue;
+        try{await commitBill({bill:it.bill,done:it.done||{},localStock:true});await d.ref.delete();n++}catch(e){bad++;const c=String(e&&(e.code||e.message)||e).slice(0,80);
+          left.push({no:it.bill.no,byName:x.byName||it.bill.byName||"",total:+it.bill.total||0,ts:x.ts||0,err:c});
+          try{window.SEW&&SEW.report("मालिक-बचाव भी अटका: "+c,{bill:it.bill.no})}catch(y){}}}
+      OBR.left=left;OBR.done+=n;OBR.lastRun=Date.now()}
+    catch(e){}finally{OBR._run=0}
+    if(n)toast("🛟 "+n+" अटके बिल (साथी के फोन से) चढ़ा दिए"+(bad?" · "+bad+" अब भी अटके":""));return n}
+};
+window.OBR=OBR;
 function netbar(mode){
   const el=$("#netbar");if(!el)return;const n=outbox().length,off=navigator.onLine===false;
   if(mode==="sync"&&n){el.className="netbar sync";el.textContent="🔄 "+n+" बिल भेज रहे हैं…";el.hidden=false;return}
   if(off){el.className="netbar off";el.textContent="📴 इंटरनेट नहीं है — बिलिंग चालू है"+(n?" · "+n+" बिल फोन में सेव":"");el.hidden=false;return}
-  if(n){el.className="netbar off";el.textContent="⏳ "+n+" बिल भेजने बाकी — इंटरनेट मिलते ही अपने-आप जाएँगे";el.hidden=false;return}
+  if(n){const E=S.obErr||(outbox().find(x=>x.err)||{err:{}}).err.c||"";el.className="netbar off";el.textContent="⏳ "+n+" बिल भेजने बाकी"+(E?" — रुकावट: "+(OBR.hard(E)?"अनुमति/डेटा ("+E+") · 3 कोशिश के बाद विक्रम जी के फोन से चढ़ेंगे":E==="resource-exhausted"?"Firebase की आज की सीमा भर गई":"नेट धीमा ("+E+")"):" — इंटरनेट मिलते ही अपने-आप जाएँगे");el.hidden=false;return}
   el.hidden=true;
 }
 window.addEventListener("online",()=>{netbar();flushOutbox()});
 window.addEventListener("offline",()=>netbar());
 document.addEventListener("visibilitychange",()=>{if(!document.hidden){beat();flushOutbox()}});
 setInterval(()=>{flushOutbox();beat()},45000);
+setInterval(()=>{try{OBR.owner()}catch(e){}},5*60000);setTimeout(()=>{try{OBR.owner()}catch(e){}},20000);
 
 /* ---------- WhatsApp phone capture ---------- */
 async function saveCustPhone(b,ph){
