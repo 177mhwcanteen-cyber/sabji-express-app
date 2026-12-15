@@ -19,7 +19,7 @@ SEED="""()=>{const d=S.billsDate,t0=Date.now()-3600e3;const B=(s,o)=>Object.assi
   S.close={hist:[{ts:t0+2e6,counted:900,expected:1000,diff:-100,byName:'कमल'},{ts:t0+3e6,counted:1000,expected:1005,diff:-5,byName:'कमल'}]};
   S.gl={log:[{id:'g1',kind:'out',why:'दूसरा काम',amt:500,note:'',ts:t0+1e6,byName:'राजू'},{id:'g2',kind:'out',why:'दूसरा काम',amt:300,note:'दूध वाले को',ts:t0+1.1e6,byName:'राजू'}]};
   S.stock=Object.assign(S.stock||{},{wlog:[{id:'tamatar',name:'टमाटर',unit:'kg',qty:8,reason:'सड़ा',ts:t0,by:'u2',byName:'कमल'},{id:'tamatar',name:'टमाटर',unit:'kg',qty:1,reason:'रात की गिनती में',ts:t0,by:'u2',byName:'कमल'}]});
-  const it=item('tamatar');if(it){it.cost=20;delete it.lastBuy;delete it.buyHist}S.purchHist=[];S.purch=[];localStorage.removeItem('se_saub_'+d);return d}"""
+  if(!SF._c0)SF._c0=SF.costOf;SF.costOf=it=>it&&it.id==='tamatar'?20:SF._c0(it);/* खरीद भाव पक्का: पैक/सुनने से न बदले */localStorage.removeItem('se_saub_'+d);return d}"""
 async def main():
     users={"sabziexpress3600@gmail.com":{"uid":"own","pw":"secret123"}}
     async with async_playwright() as p:
