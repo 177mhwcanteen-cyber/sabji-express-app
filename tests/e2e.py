@@ -350,6 +350,8 @@ async def main():
         assert "मनोज" in rt and "₹-6.7" in rt and "बेचना *₹50*" in rt, rt
         print(rt)
         # पूरा संस्था बिल: चुनते समय भी खरीद भाव (02-12), चालान पर खरीद भाव, QR नहीं, लोगों को रिपोर्ट बटन
+        # 15-12: ख़रीद भाव अब खुले कोड (migrate/पैक) में नहीं — असली Firebase में है; टेस्ट में नकली भाव
+        await pg.evaluate("(()=>{const a=item('aloo');if(a&&!SF.costOf(a))a.cost=18})()")
         await pg.evaluate("setMode('inst');S.inst='मारवाड़ रसोई (होटल)';renderBill();renderCart()")
         await pg.click('[data-item="aloo"]'); await pg.fill("#qIn", "2"); await pg.click("[data-add]"); await pg.wait_for_timeout(200)
         # 02-12 (विक्रम जी): संस्था मोड में चुनते समय भी खरीद भाव (पहले ₹21 बिक्री भाव दिखता था)
