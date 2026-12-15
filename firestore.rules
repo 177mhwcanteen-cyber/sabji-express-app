@@ -125,7 +125,10 @@ service cloud.firestore {
     match /places/{id} { allow read, write: if isOwner(); }  // जगहें सिर्फ़ मालिक की
 
     // 🔗 ग्राहक के लिए खुले पन्ने (हिसाब-लिंक, आज के भाव) — गुप्त लिंक से कोई भी पढ़ सके, लिखे सिर्फ़ टीम
-    match /pub/{id} { allow read: if true; allow write: if active(); }
+    // 🔐 15-12 (177 जैसा): सिर्फ़ पूरा नाम जानने वाला पढ़े (QR/लिंक) — पूरी सूची (हर ग्राहक के हिसाब-लिंक) कोई नहीं देख सकता;
+    //        साथी का फोन pub में ख़रीद भाव/मुनाफ़ा नहीं लिख सकता। ऐप, h.html, 177 का ऑर्डर-पेज सब एक-एक doc ही पढ़ते हैं।
+    match /pub/{id} { allow get: if true; allow list: if isOwner();
+      allow write: if isOwner() || (active() && !request.resource.data.keys().hasAny(['cost', 'costs', 'buy', 'profit', 'margin'])); }
     // 📥 घर बैठे ऑर्डर — ग्राहक बिना लॉगिन नया ऑर्डर भेज सके (तय खाने, छोटी सीमा); देखना/बदलना टीम, मिटाना मालिक
     match /orders/{id} {
       allow read, update: if active();
