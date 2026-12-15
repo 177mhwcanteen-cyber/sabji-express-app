@@ -466,6 +466,10 @@ async def main():
         assert "होना चाहिए" not in ntx and "बिका" not in ntx, "staff must not see expected stock"
         assert "बचा माल (4)" in ntx and "खत्म (0)" in ntx and "₹" in await pg.inner_text("#sheet .ns-sum"), ntx[:500]
         await pg.screenshot(path=f"{SHOTS}/34-night-entry.png")
+        # 15-12: आज बिका पर खरीद नहीं डली — वह भी रात की गिनती में (बाकी सब "खत्म")
+        for _ in range(12):
+            if not await pg.locator(".ns-need [data-nst]").count(): break
+            await pg.locator(".ns-need [data-nst]").first.click(); await pg.wait_for_selector("#nsQ"); await pg.click("[data-ns0]"); await pg.wait_for_timeout(120)
         await pg.click("[data-nsave]"); await pg.wait_for_selector("#nsadv"); await wf(pg, "!document.querySelector('#nsadv').innerText.includes('बन रही')", timeout=8000)
         adv = await pg.inner_text("#sheet"); assert "रात का स्टॉक सेव हुआ" in adv and "बचा माल" in adv and "रोज़ ~" not in adv, adv[:500]
         await pg.screenshot(path=f"{SHOTS}/35-night-done.png")
