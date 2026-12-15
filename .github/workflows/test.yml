@@ -47,6 +47,7 @@ jobs:
           run apk     python tests/apk.py www shots
           run bkp     python tests/bkp.py www shots
           run sau     python tests/sau.py www shots
+          run fastprint python tests/fastprint.py www shots
           run sml     python tests/sml.py www shots
           run reads   python tests/reads.py www shots
           [ -f tests/hisab_guard.py ] && run guard python tests/hisab_guard.py . || true

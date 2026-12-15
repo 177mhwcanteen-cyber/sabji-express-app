@@ -1891,6 +1891,7 @@ function prnSheet(){const on=k=>{try{return localStorage.getItem(k)!=="0"}catch(
   ${SE.isNative?`<button class="big" data-prnpick="58">🔍 2 इंच (58mm) प्रिंटर खोजें</button><button class="big ghost" data-prnpick="80" style="margin-top:6px">3 इंच (80mm) प्रिंटर</button><div id="prnList"></div>`:'<p class="note">प्रिंटर Android ऐप में जुड़ता है — वेब में फोन का प्रिंट खुलेगा।</p>'}
   <label class="chk" style="margin-top:10px"><input type="checkbox" data-prnopt="se_autoprn" ${on("se_autoprn")?"checked":""}> बिल बनते ही अपने-आप छापें</label>
   <label class="chk"><input type="checkbox" data-prnopt="se_slim" ${on("se_slim")?"checked":""}> छोटी पर्ची (नाम · सामान · कुल · बड़ा QR)</label>
+  ${window.SFP?SFP.sheetHTML():""}
   <button class="big ghost" data-prntest style="margin-top:8px">🧾 टेस्ट पर्ची छापें</button></div></div>`;
   $("#sheet").onclick=async e=>{if(e.target.matches("[data-close]")){closeSheet();return}
     const pp=e.target.closest("[data-prnpick]");if(pp){try{const list=await SE.printer.list();$("#prnList").innerHTML=list.length?list.map(d=>`<button class="big ghost" data-prnset="${esc(d.address)}" data-n="${esc(d.name||d.address)}" data-w="${pp.dataset.prnpick}">🖨️ ${esc(d.name||d.address)}</button>`).join(""):'<p class="note">कोई pair किया प्रिंटर नहीं मिला — फोन की Bluetooth सेटिंग में पहले pair करें।</p>'}catch(err){toast(err.msg||err.message||"Bluetooth की अनुमति दें")}return}
@@ -1989,5 +1990,6 @@ boot();
 <script src="se-apk.js"></script>
 <script src="se-milan.js"></script>
 <script src="se-audit.js"></script>
+<script src="se-fastprint.js"></script>
 
 </body></html>

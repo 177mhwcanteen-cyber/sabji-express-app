@@ -393,10 +393,12 @@ SE.printReceipt=function(b,o){const k=(b&&b.no)||"";const now=Date.now();
   const run=SE._prnQ.then(()=>SE._printReceipt(b,o));SE._prnQ=run.catch(()=>{});
   run.catch(()=>{if(k)delete SE._prnLast[k]});return run};
 SE._printReceipt=async function(b,o){
-  const cv=SE.receiptCanvas(b,o);
+  /* ⚡ 15-12: 2 इंच छोटी पर्ची = प्रिंटर के अपने अक्षर (se-fastprint.js) — न बने तो पुरानी तस्वीर */
+  const fast=SE.isNative&&window.SFP&&SFP.data?SFP.data(b,o):null;
+  const cv=fast?null:SE.receiptCanvas(b,o);
   if(SE.isNative){
     if(!SE.printer.addr)throw {code:"noprinter",msg:"पहले \"रेट व सेटिंग\" में प्रिंटर चुनें"};
-    const data=SE.printer.type==="tspl"?SE.tspl(cv,{gap:0}):canvasToEscPos(cv);
+    const data=fast||(SE.printer.type==="tspl"?SE.tspl(cv,{gap:0}):canvasToEscPos(cv));
     /* पक्का जुड़ना: पहली बार न जुड़े (प्रिंटर अभी जागा/दूर) तो 0.8 सेकंड बाद एक बार और */
     const why=e=>String((e&&(e.message||e.msg))||e||"");
     if(!N.BtPrinter||!N.BtPrinter.print)throw {code:"oldapk",msg:"🖨️ इस फोन के ऐप (APK) में प्रिंटर का हिस्सा नहीं — नया APK डालें (👤 → ऐप अपडेट करें के नीचे वाला लिंक)"};
@@ -411,6 +413,9 @@ SE._printReceipt=async function(b,o){
   printHTMLWeb(`<!doctype html><html><head><meta charset="utf-8"><style>@page{size:${SE.printer.mm}mm auto;margin:0}body{margin:0}img{width:100%;display:block}</style></head><body><img src="${url}"></body></html>`);
   return "web";
 };
+/* सीधी बाइट (base64) प्रिंटर को — 🧪 QR जाँच जैसे कामों के लिए; बिल की कतार के पीछे ही */
+SE.rawPrint=function(data){const run=SE._prnQ.then(async()=>{if(!SE.isNative||!N.BtPrinter||!N.BtPrinter.print)throw {msg:"प्रिंटर सिर्फ़ Android ऐप में"};
+  if(!SE.printer.addr)throw {msg:"पहले प्रिंटर चुनें"};await N.BtPrinter.print({address:SE.printer.addr,data})});SE._prnQ=run.catch(()=>{});return run};
 /* बिल PDF बनाकर ग्राहक के WhatsApp पर */
 SE.shareReceipt=async function(b,o,phone,text){
   const cv=SE.receiptCanvas(b,o,768);const png=cv.toDataURL("image/png").split(",")[1];

@@ -1078,7 +1078,7 @@ SF.qrCanvas=function(amount,no,px){
   if(!window.QRCode||!upiId())return null;const box=document.createElement("div");
   const upi=`upi://pay?pa=${encodeURIComponent(upiId())}&pn=${encodeURIComponent(UPI_FIXED.pn||"SABJI EXPRESS")}${amount>0?"&am="+(+amount).toFixed(2):""}&cu=INR&tn=${encodeURIComponent("Sabji Express Bill "+no)}`;
   try{new QRCode(box,{text:upi,width:px||240,height:px||240,correctLevel:QRCode.CorrectLevel.M})}catch(e){return null}
-  return box.querySelector("canvas");
+  const cv=box.querySelector("canvas");if(cv)cv.dataset.text=upi;return cv;   /* text = ⚡ तेज़ पर्ची का साफ़ QR (se-fastprint.js) */
 };
 /* ग्राहक पर छपने वाला निशान + घर बैठे ऑर्डर नंबर */
 SF.orderPh=function(){const d=String(S.settings.shopPh||S.settings.ownerPh||"").replace(/\D/g,"").slice(-10);return d.length===10?d:""};
