@@ -530,6 +530,7 @@ a.big[aria-disabled="true"]{opacity:.45}
 .staffrow b{flex:1}
 
 
+.qwarn{padding:8px 10px;border-radius:12px;background:var(--warn-bg);color:var(--warn-ink);font-weight:800;font-size:14px;line-height:1.35}.qwarn button{min-height:38px;margin:0 4px;padding:2px 10px;border-radius:10px;border:1.5px solid var(--warn-ink);background:var(--surface);color:var(--ink);font:inherit;font-weight:800}html body .qpop [data-add].wt-warn{background:var(--warn-ink);color:#fff}
 :root{--surface2:#f2f3ee;--leaf-bg:#e7f5ec;--warn-bg:#fff4e0;--warn-ink:#9a4d00;--violet-bg:#f3efff;--violet:#6d28d9;--chip-bg:#ffffff}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--surface2:#2a2a2e;--leaf-bg:#11301d;--warn-bg:#3a2a12;--warn-ink:#ffb35c;--violet-bg:#261d3d;--violet:#c4b0ff;--chip-bg:#2a2a2e}}
 html .adv.hi{background:var(--chili-bg)}html .adv.lo{background:var(--ok-bg)}html .adv.mid{background:var(--warn-bg)}html .adv,html .adv b,html .adv h4{color:var(--ink)}html .adv-t span{color:var(--muted)}
@@ -872,12 +873,20 @@ function openQty(it,lineIdx,focus){if(it&&it.id==="xyz"&&window.SR)return SR.xyz
     ${kg?`<div class="qamt">${[10,20,30,50].map(v=>`<button type="button" data-qa="${v}">₹${v}</button>`).join("")}</div>`:""}
     ${it.flex?`<label class="qf" style="border-style:dashed"><span>भाव ₹</span><input id="rtIn" inputmode="decimal" autocomplete="off" value="${rate}" aria-label="इस बार का भाव"><span>/ ${u}</span></label>`:""}
     <div class="qchips2">${chips.map(([v,l])=>`<button type="button" data-q="${v}">${l}${kg?" किलो":""}</button>`).join("")}</div>
+    <div id="qWarn" class="qwarn" hidden aria-live="polite"></div>
     <button class="big" data-add disabled>जोड़ें</button>
     ${ln?'<button class="lnk" data-rm style="justify-self:center">बिल से हटाएँ</button>':""}
   </div>`;
   const sh=$("#sheet"),qi=$("#qIn"),ai=$("#aIn"),btn=sh.querySelector("[data-add]");
-  const upd=()=>{const amt=r2(st.qty*rate);btn.disabled=!(st.qty>0);btn.textContent=st.qty>0?`${ln?"बदलें":"जोड़ें"} · ${fqg(st.qty,it.unit)} = ${rs(st.fixAmt||amt)}`:(kg?"किलो या रुपये लिखें":"गिनती लिखें")};
-  const add=()=>{if(!(st.qty>0))return;const q=Math.round(st.qty*1000)/1000;
+  /* ⚖️ 15-12 वज़न-गलती पहरा (177 का SWT, सब्ज़ी के हिसाब से): बहुत भारी/बहुत महँगी पंक्ति = पीली चेतावनी + "फिर से दबाएँ";
+     "250" लिखा हो तो एक बटन से 250 ग्राम। कभी रोक नहीं — दूसरी दबाई पर जुड़ जाता है। संस्था के बिल में सीमा बड़ी। */
+  const big=()=>{const I=S.mode==="inst",a=r2(st.qty*rate);return st.qty>0&&((kg?st.qty>=(I?50:10):st.qty>=(I?200:30))||(st.fixAmt||a)>=(I?20000:3000))};
+  const upd=()=>{const amt=r2(st.qty*rate);btn.disabled=!(st.qty>0);btn.textContent=st.qty>0?`${ln?"बदलें":"जोड़ें"} · ${fqg(st.qty,it.unit)} = ${rs(st.fixAmt||amt)}`:(kg?"किलो या रुपये लिखें":"गिनती लिखें");
+    const w=$("#qWarn");if(!w)return;const B=big();btn.classList.toggle("wt-warn",B);
+    if(!B){w.hidden=true;st.armed=null;return}const q=+(+st.qty).toFixed(3);w.hidden=false;
+    w.innerHTML=`⚠ ${q} ${kg?"किलो":u} = ${rs(st.fixAmt||amt)} — बहुत ज़्यादा तो नहीं?${kg&&q>=10?` <button type="button" data-qg>${q} ग्राम करें</button>`:""} सही है तो फिर से दबाएँ।`;
+    if(st.armed!==st.qty)btn.textContent="⚠ "+btn.textContent};
+  const add=()=>{if(!(st.qty>0))return;if(big()&&st.armed!==st.qty){st.armed=st.qty;upd();btn.textContent="✓ सही है, "+(ln?"बदलें":"जोड़ें")+" · "+fqg(st.qty,it.unit);try{beep(false)}catch(e){}return}const q=Math.round(st.qty*1000)/1000;
     const line={key:ln?ln.key:Math.random().toString(36).slice(2),id:it.id,name:it.name,emoji:it.emoji,unit:it.unit,qty:q,rate:r2(rate),board:r2(board),cost:(window.SF?SF.costOf(it):(+it.cost||0)),changed:r2(rate)!==r2(board),free:false,amt:kg&&st.fixAmt>0?st.fixAmt:r2(q*rate),...(kg&&st.fixAmt>0?{fix:1}:{})};
     if(ln)S.cart[lineIdx]=line;else{const ex=S.cart.findIndex(l=>l.id===it.id&&!l.changed&&!l.free);if(ex>-1){S.cart[ex].qty=Math.round((S.cart[ex].qty+q)*1000)/1000;S.cart[ex].amt=r2(S.cart[ex].amt+line.amt);if(!line.fix)delete S.cart[ex].fix}else S.cart.push(line)}
     closeSheet();clearSearch();refreshAfterCart();beep(true);toast("✓ "+it.name+" "+fqg(q,it.unit)+" · "+rs(line.amt));
@@ -892,6 +901,7 @@ function openQty(it,lineIdx,focus){if(it&&it.id==="xyz"&&window.SR)return SR.xyz
   sh.onkeydown=e=>{if(e.key==="Enter"){e.preventDefault();add()}};
   sh.onclick=e=>{
     if(e.target.closest("[data-close]")){closeSheet();return}
+    if(e.target.closest("[data-qg]")){st.fixAmt=0;st.qty=Math.round(st.qty)/1000;qi.value=+st.qty.toFixed(3);ai.value=r2(st.qty*rate);upd();try{qi.focus()}catch(x){}return}
     const qa=e.target.closest("[data-qa]");if(qa&&rate>0){const v=+qa.dataset.qa;st.fixAmt=v;st.qty=Math.round(v/rate*1000)/1000;qi.value=+st.qty.toFixed(3);ai.value=v;upd();add();return}
     const c=e.target.closest("[data-q]");if(c){st.fixAmt=0;st.qty=+c.dataset.q;qi.value=st.qty;ai.value=r2(st.qty*rate);upd();add();return}
     if(e.target.closest("[data-rm]")){rmLog({...S.cart[lineIdx]},"मात्रा-खिड़की");S.cart.splice(lineIdx,1);closeSheet();refreshAfterCart();return}
@@ -1048,6 +1058,9 @@ function udBoxHTML(){const c=S.chk,ph=S.cust.phone,nm=S.cust.name;
 function pickUdhar(pid){const c=S.chk;S.mode="udhar";S.partyId=pid;c.pay=c.udPick||"udhar";c.udPick=null;syncTab();renderBill();renderCart();drawCheckout();toast("उधार खाता लग गया — अब बिल सेव करें")}
 async function saveBill(){
   if(S.saving)return;
+  /* ⚖️ 15-12: 20 किलो+ की पंक्ति (संस्था का बिल छोड़कर) = एक बार पीली याद, 8 सेकंड में फिर दबाएँ तो बिल बने — रोक नहीं */
+  if(S.mode!=="inst"){const L=S.cart.filter(l=>l&&l.unit==="kg"&&(+l.qty||0)>20);if(L.length){const k=L.map(l=>l.id+":"+l.qty).join("|");
+    if(!(S._wtOk&&S._wtOk.k===k&&Date.now()-S._wtOk.t<8000)){S._wtOk={k,t:Date.now()};const l=L[0];toast("⚠ "+l.name+" — "+(+l.qty)+" किलो = "+rs(l.amt)+" — ग्राम तो नहीं था? सही है तो फिर दबाएँ");try{beep(false)}catch(e){}return}S._wtOk=null}}
   const c=S.chk,tot=chkTotal(),party=S.parties.find(p=>p.id===S.partyId);
   let pay={cash:0,upi:0,udhar:0};
   if(c.pay==="cash")pay.cash=tot;else if(c.pay==="upi")pay.upi=tot;else if(c.pay==="udhar")pay.udhar=tot;
