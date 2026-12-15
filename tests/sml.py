@@ -65,8 +65,8 @@ async def main():
         await pg.evaluate("SF.gcSheet()"); await pg.wait_for_selector("#gcUpi"); await pg.fill("#gcIn","1210"); await pg.click("[data-gcsave]"); await pg.wait_for_timeout(500)
         h2=await pg.evaluate("S.close.hist[S.close.hist.length-1]"); assert "upi" not in h2 and "hand" not in h2, h2
         # 6) अंधी पट्टी: आख़िरी गिनती में सौंपा, किसी और ने नहीं गिना → सबको पट्टी, कोई रकम नहीं
-        await pg.evaluate("S.close.hist.push({ts:Date.now(),counted:1300,expected:1300,diff:0,byName:'सुरेश',hand:{to:'कमल'}})")
-        hh=await pg.evaluate("(()=>{S.isOwner=false;const x=[SML.handHTML(),SML.ownerHTML()];S.isOwner=true;return x})()")
+        # एक ही evaluate में (मॉक का सुनना बीच में S.close बदल देता है)
+        hh=await pg.evaluate("(()=>{S.close.hist.push({ts:Date.now(),counted:1300,expected:1300,diff:0,byName:'सुरेश',hand:{to:'कमल'}});S.isOwner=false;const x=[SML.handHTML(),SML.ownerHTML()];S.isOwner=true;return x})()")
         assert "सुरेश ने" in hh[0] and "→ कमल" in hh[0] and "₹" not in hh[0] and hh[1]=="", hh
         await pg.evaluate("renderDay();SF.dsegApply&&SF.dsegApply()"); await pg.wait_for_timeout(200)
         assert await pg.locator("#p-day .sml-hand").count()==1
