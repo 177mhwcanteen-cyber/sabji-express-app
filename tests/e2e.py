@@ -534,6 +534,7 @@ async def main():
         await pg.click('[data-tab="label"]'); await pg.wait_for_timeout(200)
         await pg.evaluate("document.querySelector('#p-label [data-lpick=\"\"]')&&document.querySelector('#p-label [data-lpick=\"\"]').click()"); await pg.wait_for_timeout(150)
         await pg.click('[data-ltype="kirana"]'); await pg.wait_for_timeout(150)
+        await pg.fill("#p-label #lq", "मशरूम"); await pg.wait_for_timeout(200)  # 15-12: सूची 60 तक ही, 10-12 की भाव-सूची के बाद मशरूमT उससे नीचे
         await pg.click('#p-label [data-lpick="mushroomT"]'); await pg.wait_for_timeout(300)
         await pg.locator(".lprev canvas").screenshot(path=f"{SHOTS}/13b-label-mushroom.png")
         await pg.evaluate(f"handleScan('{mr[2]}')"); await pg.wait_for_timeout(300)
