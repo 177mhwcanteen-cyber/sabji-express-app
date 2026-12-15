@@ -46,6 +46,7 @@ jobs:
           run wt      python tests/wt.py www shots
           run apk     python tests/apk.py www shots
           run bkp     python tests/bkp.py www shots
+          run sau     python tests/sau.py www shots
           [ -f tests/hisab_guard.py ] && run guard python tests/hisab_guard.py . || true
           # 📱 360px पर हर टैब/शीट की फोटो (उजली + अँधेरी) — shots/360/gallery
           GALLERY=1 VW=360 run e2e-360 python tests/e2e.py www shots/360
