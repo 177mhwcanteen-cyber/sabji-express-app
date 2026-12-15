@@ -48,6 +48,7 @@ jobs:
           run bkp     python tests/bkp.py www shots
           run sau     python tests/sau.py www shots
           run fastprint python tests/fastprint.py www shots
+          export MAX38=32   # 15-12: बचे 8 = बिलिंग के श्रेणी-चिप 34px (28-11 विक्रम जी का चुना नाप), हर टैब पर गिने — इससे ज़्यादा = फ़ेल
           run a11y   python tests/a11y.py www shots
           grep -E "38px|^    " shots/a11y.log | head -80 || true
           run menu   python tests/menu.py www shots
