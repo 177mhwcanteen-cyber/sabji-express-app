@@ -723,7 +723,9 @@ async def main():
         await pg.evaluate("(()=>{const it=item('kheera');it.sale=32;window.__MOCK__.items.kheera.sale=32;renderDay()})()"); await pg.wait_for_timeout(300)
         sxr = await pg.query_selector('[data-sxrate^="kheera|"]'); assert sxr, "price advice for kheera"
         sug = int((await sxr.get_attribute("data-sxrate")).split("|")[1])
-        await sxr.click(); await pg.wait_for_timeout(100); await pg.click('[data-sxrate^="kheera|"]'); await pg.wait_for_timeout(500)
+        # 15-12: दोनों दबाई एक साथ (बीच में स्क्रीन दोबारा बने तो बटन हट जाता था — टेस्ट कभी-कभी अटकता था)
+        await pg.evaluate("(()=>{const q=()=>document.querySelector('[data-sxrate^=\"kheera|\"]');q().click();q().click()})()")
+        await wf(pg, "window.__MOCK__.items.kheera.sale===%d" % sug, timeout=5000)
         assert (await pg.evaluate("window.__MOCK__.items.kheera.sale")) == sug and sug > 32, sug
         # 3) समय-जगह
         sl = await pg.evaluate("(async()=>{const r=await SX.calcSlots(7);return [r.n>0,Object.keys(r.hr).length>0,SX.slotHTML().includes('समय और जगह')]})()")
