@@ -1566,14 +1566,14 @@ function renderDay(){
   <div class="kpis" ${S.isOwner?"hidden":""}><div class="kpi"><span>आज की खरीद (मंडी)</span><b>${rs(buyTot)}</b></div><div class="kpi red"><span>खर्चा</span><b>${rs(c.khAll)}</b></div>
   ${S.isOwner?`<div class="kpi ${shortTot>0?"red":""}"><span>माल में कमी (बिक्री रेट)</span><b>${rs(shortTot)}</b></div><div class="kpi"><span>गल्ला</span><b style="font-size:16px;padding-top:6px">${diffPill(c.diff)}</b></div>`:""}</div>
 
-  <div class="card2" data-ds="paisa"><h3>गल्ला मिलान</h3>${window.SF&&SF.gcPendHTML?SF.gcPendHTML():""}
+  <div class="card2" data-ds="paisa"><h3>गल्ला मिलान</h3>${window.SML?SML.handHTML():""}${window.SF&&SF.gcPendHTML?SF.gcPendHTML():""}
     ${S.isOwner?`<div class="stkmeta"><span>सुबह खुला पैसा</span><b>${rs(c.float)}</b></div>
     <div class="stkmeta"><span>+ नकद बिक्री</span><b>${rs(c.cashSale)}</b></div>
     <div class="stkmeta"><span>+ उधारी वसूली (नकद)</span><b>${rs(c.jamaCash)}</b></div>
     <div class="stkmeta"><span>− नकद खर्चा + गल्ले से खरीद</span><b>${rs(c.khCash)}</b></div>
     ${c.gIn?`<div class="stkmeta"><span>+ बाहर से गल्ले में आया</span><b>${rs(c.gIn)}</b></div>`:""}${c.gOut?`<div class="stkmeta"><span>− गल्ले से निकाला</span><b>${rs(c.gOut)}</b></div>`:""}
     ${c.prev!=null&&Math.abs(c.prev-c.float)>5?`<p class="ud-w" style="margin:4px 0">⚠ कल रात ${rs(c.prev)} गिना था, आज सुबह ${rs(c.float)} खुला लिखा — ${rs(Math.abs(r2(c.prev-c.float)))} का फर्क</p>`:""}
-    <div class="amtline" style="margin:0"><span>गल्ले में होना चाहिए</span><b>${rs(c.expected)}</b></div>${window.SF&&SF.gcOwnerHTML?SF.gcOwnerHTML():""}`:'<p class="note" style="margin:0 0 6px">सुबह खुला पैसा और रात को गल्ला गिनकर लिखें — बस इतना।</p>'}
+    <div class="amtline" style="margin:0"><span>गल्ले में होना चाहिए</span><b>${rs(c.expected)}</b></div>${window.SF&&SF.gcOwnerHTML?SF.gcOwnerHTML():""}${window.SML?SML.ownerHTML():""}`:'<p class="note" style="margin:0 0 6px">सुबह खुला पैसा और रात को गल्ला गिनकर लिखें — बस इतना।</p>'}
     <div class="row2" style="margin:0"><label class="fld">सुबह खुला पैसा ₹<input class="inp" id="dFloat" inputmode="decimal" value="${c.float||""}"></label><label class="fld">अभी गिनकर कितना है? ₹<input class="inp" id="dCount" inputmode="decimal" value="${c.counted??""}"></label></div>
     <button class="big" data-saveclose>गल्ला मिलान सेव करें</button>
     ${!S.isOwner&&c.counted!=null?'<p class="note" style="margin:0">✓ गिनती सेव हुई — धन्यवाद 🙏</p>':c.diff!=null?`<p style="margin:0;font-size:17px">नतीजा: ${diffPill(c.diff)}${S.close?.byName?` <span class="note">· ${esc(S.close.byName)} ने ${ftime(S.close.ts)} पर गिना</span>`:""}</p>`:""}
@@ -1981,6 +1981,7 @@ boot();
 <script src="se-claude.js"></script>
 <script src="se-bkp.js"></script>
 <script src="se-apk.js"></script>
+<script src="se-milan.js"></script>
 <script src="se-audit.js"></script>
 
 </body></html>

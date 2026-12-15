@@ -43,6 +43,10 @@ SAU.rows=function(d){if(!own())return [];d=d||day();const M={};
   /* 💵 गल्ला: गिनती में कम (₹20 से ज़्यादा) · बिना कारण पैसा निकाला */
   try{if(d===S.billsDate&&window.SF){(SF.gcHist?SF.gcHist():[]).forEach(h=>{if(h.diff!=null&&n(h.diff)<-20){const o=g(h.byName);o.gl++;o.red++;o.why.push("🔴 💵 "+TM(h.ts)+" की गिनती में "+RS(-n(h.diff))+" कम (गिना "+RS(n(h.counted))+", होना चाहिए "+RS(n(h.expected))+")")}});
     (SF.glLog?SF.glLog():[]).filter(x=>x.kind!=="in"&&!x.ok&&!String(x.note||"").trim()&&SF.glNeedNote&&SF.glNeedNote(x.why)).forEach(x=>{const o=g(x.byName);o.gl++;o.red++;o.why.push("🔴 📤 "+RS(n(x.amt))+" गल्ले से ("+(x.why||"")+") — किसे/क्यों नहीं लिखा")})}}catch(e){}
+  /* 15-12 🟠10: 📱 UPI मिलान · 🔄 गल्ला सौंपना · 🌙 रात की गिनती में कमी (se-milan.js, SF.dayKpi) */
+  try{if(d===S.billsDate&&window.SML){SML.upiGaps().forEach(u=>{if(u.df<-20){const o=g(u.by);o.gl++;o.red++;o.why.push("🔴 📱 "+TM(u.ts)+" UPI में लिखा "+RS(u.wrote)+", ऐप के बिलों में "+RS(u.app)+" — "+RS(-u.df)+" कम")}});
+    SML.handGaps().forEach(h=>{if(h.df<-20){const o=g(h.from);o.gl++;o.red++;o.why.push("🔴 🔄 "+TM(h.ts)+" गल्ला सौंपा "+h.from+" → "+h.to+": "+RS(-h.df)+" कम मिला (किसकी गिनती ग़लत, दोनों से पूछें)")}})}}catch(e){}
+  try{if(d===S.billsDate&&window.SF&&SF.dayKpi&&S.stock&&S.stock.nightTs){const sh=n(SF.dayKpi().short);if(sh>=100){const o=g(S.stock.nightBy);o.red++;o.why.push("🔴 🌙 रात की गिनती में माल कम ≈"+RS(sh)+" (बिक्री भाव) — दिन का हिसाब → सामान-वार फ़र्क")}}}catch(e){}
   return Object.values(M).filter(o=>o.red+o.canc+o.edit+o.disc+o.rate+o.free+o.rm+o.wst+o.gl>0).sort((a,b)=>b.red-a.red||(b.why.length-a.why.length))};
 
 /* 🔔 चुप घंटी: आज की 🔴 बातें + टूटा क्रम — जो मालिक ने अभी तक कार्ड में नहीं देखीं */

@@ -1568,13 +1568,15 @@ document.addEventListener("click",async e=>{const t=e.target;if(!t.closest||!S.i
 SF.gcEvery=()=>{const v=S.settings&&S.settings.gcEvery;return v===0||v==="0"?0:(num(v)||1)};
 SF.gcHist=()=>{const c=S.close||{};const h=(c.hist||[]).slice();if(!h.length&&c.counted!=null&&c.counted!=="")h.push({ts:c.ts||0,counted:num(c.counted),expected:num(c.expected),diff:c.diff,byName:c.byName||""});return h.sort((a,b)=>a.ts-b.ts)};
 SF.pendBills=()=>(S.dayBills||[]).filter(b=>b.settled===false&&!b.cancelled&&b.mode!=="inst"&&!SF.reqHidden(b.no));
-SF.gcSave=async function(float,counted){const d=S.billsDate,c=cashCalc(d),fl=float==null?c.float:float;
+SF.gcSave=async function(float,counted,ex){const d=S.billsDate,c=cashCalc(d),fl=float==null?c.float:float;
   const expected=r2(fl+c.cashSale+c.jamaCash+c.gIn-c.khCash-c.gOut),ts=Date.now();
   const hist=((S.close&&S.close.hist)||SF.gcHist()).slice();
   /* 02-12: नोट-वार गिनती (n) + उस पल का हिस्सा-हिसाब (c) — "💸 पैसे का रास्ता" इसी से (दो गिनतियों के बीच पैसा कहाँ गया) */
   const nt=SF._gcNotes||null;SF._gcNotes=null;
   const h=counted!=null?{ts,counted,expected,diff:r2(counted-expected),by:S.uid||"",byName:biller(),pend:SF.pendBills().length,
-    c:{f:r2(fl),s:c.cashSale,j:c.jamaCash,k:c.khCash,i:c.gIn,o:c.gOut},...(nt?{n:nt}:{})}:null;if(h)hist.push(h);
+    c:{f:r2(fl),s:c.cashSale,j:c.jamaCash,k:c.khCash,i:c.gIn,o:c.gOut},...(nt?{n:nt}:{})}:null;
+  /* 15-12 🟠10: 📱 लिखा UPI + 🔄 गल्ला सौंपना (se-milan.js) — उसी गिनती-पंक्ति में */
+  if(h&&ex){if(ex.upi!=null&&isFinite(+ex.upi))h.upi=r2(ex.upi);if(ex.hand)h.hand={to:String(ex.hand.to||"").slice(0,40)}}if(h)hist.push(h);
   const doc={float:fl,counted,expected,diff:counted==null?null:r2(counted-expected),ts,by:S.uid||"",byName:biller(),hist};
   /* 28-11: पहले पूरा doc (hist समेत) दोबारा लिखा जाता था — फोन में पुरानी गिनतियाँ अभी लोड न हुई हों तो सर्वर की पिछली गिनतियाँ मिट जातीं। अब नई गिनती arrayUnion से जुड़ती है */
   if(!S.demo){const F=firebase.firestore.FieldValue,{hist:_h,...top}=doc;await S.db.doc("days/"+d+"/meta/close").set({...top,...(h?{hist:F.arrayUnion(h)}:{})},{merge:true})}S.close=doc;try{localStorage.setItem("se_gc_"+d,String(ts))}catch(e){}if(h&&window.GTK&&d===today()){try{GTK.markDone()}catch(e){}}return doc};
@@ -1624,10 +1626,10 @@ if(window.GTK)GTK.use({app:"sabji",wins:()=>SF.gcWinEff(),who:()=>biller(),openC
 const GC_N=[500,200,100,50,20,10];
 SF.gcSheet=function(){$("#sheet").innerHTML=`<div class="scrim" data-close><div class="sheet px" role="dialog" aria-label="गल्ला गिनती"><div class="grab"></div>
   <div class="sh-head"><div><h3>💵 गल्ला गिनें</h3><span class="note">हर नोट कितने हैं, गिनकर लिखें — कुल अपने-आप बनेगा</span></div><button class="x" data-close aria-label="बंद करें">✕</button></div>
-  ${SF.gcPendHTML()}<div class="gc-grid">${GC_N.map(v=>`<label class="gc-row"><span class="gc-n">₹${v}</span><span class="gc-x">×</span><input class="inp" data-gcnt="${v}" inputmode="numeric" placeholder="0" aria-label="₹${v} के कितने नोट"><b data-gcr="${v}"></b></label>`).join("")}
+  ${window.SML?SML.handHTML().replace(/<button[\s\S]*?<\/button>/,""):""}${SF.gcPendHTML()}<div class="gc-grid">${GC_N.map(v=>`<label class="gc-row"><span class="gc-n">₹${v}</span><span class="gc-x">×</span><input class="inp" data-gcnt="${v}" inputmode="numeric" placeholder="0" aria-label="₹${v} के कितने नोट"><b data-gcr="${v}"></b></label>`).join("")}
   <label class="gc-row"><span class="gc-n">🪙 सिक्के / खुले</span><span class="gc-x">₹</span><input class="inp" data-gcnt="coin" inputmode="decimal" placeholder="0" aria-label="सिक्के और खुले कुल रुपये"><b data-gcr="coin"></b></label></div>
   <label class="fld">अभी गल्ले में कुल ₹<input class="inp" id="gcIn" inputmode="decimal" autocomplete="off" placeholder="ऊपर नोट गिनें या सीधा कुल लिखें"></label>
-  <button class="big" data-gcsave>✓ गिनती सेव करें</button>${window.GTK?GTK.sndHTML():""}</div></div>`;
+  ${window.SML?SML.sheetHTML():""}<button class="big" data-gcsave>✓ गिनती सेव करें</button>${window.GTK?GTK.sndHTML():""}</div></div>`;
   const first=document.querySelector("[data-gcnt='500']");if(first)first.focus();
   const sum=()=>{let t=0,any=0;const n={};GC_N.forEach(v=>{const k=num((document.querySelector(`[data-gcnt="${v}"]`)||{}).value);if(k>0){n[v]=k;any=1}t+=v*k;const r=document.querySelector(`[data-gcr="${v}"]`);if(r)r.textContent=k>0?rs(v*k):""});
     const co=num((document.querySelector('[data-gcnt="coin"]')||{}).value);if(co>0){n.coin=r2(co);any=1}t+=co;return {t:r2(t),n:any?n:null}};
@@ -1636,7 +1638,7 @@ SF.gcSheet=function(){$("#sheet").innerHTML=`<div class="scrim" data-close><div 
     if(e.target.closest("[data-gcsave]")){const v=String(($("#gcIn")||{}).value||"").trim();if(v===""){toast("नोट गिनें या गल्ले की कुल रकम लिखें");return}
       if(!biller()){openBiller(SF.gcSheet);return}
       const x=sum();SF._gcNotes=x.n&&Math.abs(x.t-r2(num(v)))<0.01?x.n:(x.n?{...x.n,typed:r2(num(v))}:null);
-      try{await SF.gcSave(null,r2(num(v)));closeSheet();toast("✓ गिनती सेव हुई — धन्यवाद 🙏");if(S.tab==="day")renderDay()}catch(x2){toast("सेव नहीं हुआ — इंटरनेट देखें")}}}};
+      try{await SF.gcSave(null,r2(num(v)),window.SML?SML.read():null);closeSheet();toast("✓ गिनती सेव हुई — धन्यवाद 🙏");if(S.tab==="day")renderDay()}catch(x2){toast("सेव नहीं हुआ — इंटरनेट देखें")}}}};
 SF.gcNag=function(force){
   if(S.isOwner||(!S.db&&!S.demo)||!biller()||S.billsDate!==today())return false;if(!force&&SF.sirenOn())return false;/* 02-12: सायरन चालू हो तो पुरानी याद नहीं (दोहरी नहीं) */const ev=SF.gcEvery();if(!ev&&!force)return false;
   const h=new Date().getHours();if(!force&&(h<9||h>=22))return false;
