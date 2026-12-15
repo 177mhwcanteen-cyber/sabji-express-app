@@ -36,8 +36,7 @@ async def main():
         print(json.dumps({k:r[k] for k in r if k!="lines"},ensure_ascii=False)); print("\n".join(r["lines"]))
         assert r["use"] and r["hasQr"], r
         assert r["z"] and r["head"]==[0x18,0x1b,0x40], r["head"]
-        assert r["gsB"]==0, "उल्टा रंग (GS B) नहीं"
-        assert r["gsv"]==1, "तस्वीर सिर्फ़ एक — QR"
+        # QR की तस्वीर के डेटा में भी ये बाइट आ सकते हैं, इसलिए गिनती बिना-QR (चुकता) पर्ची पर नीचे
         assert r["last"]["txt"]<=2000, r["last"]
         assert 0<r["last"]["qr"]<=9000, r["last"]
         assert r["b64"]>0
@@ -57,8 +56,10 @@ async def main():
           out.ok=SFP.use(b,o);return out}})()""")
         assert f=={"tspl":False,"w80":False,"inst":False,"off":False,"err":None,"ok":True}, f
         # 4) चुकता बिल: QR नहीं, PAID
-        pd=await pg.evaluate(f"(()=>{{const b=Object.assign({BILL},{{settled:true,pay:{{cash:135}}}});const x=SFP.build(b,SF.rcptOpts(b));return [SFP.last.qr,x.lines.join('\\n')]}})()")
+        pd=await pg.evaluate(f"(()=>{{const b=Object.assign({BILL},{{settled:true,pay:{{cash:135}}}});const x=SFP.build(b,SF.rcptOpts(b)),u=x.u8;let gsB=0,gsv=0;for(let i=0;i+1<u.length;i++){{if(u[i]===0x1d&&u[i+1]===0x42)gsB++;if(u[i]===0x1d&&u[i+1]===0x76)gsv++}}return [SFP.last.qr,x.lines.join('\\n'),gsB,gsv,u.length]}})()")
         assert pd[0]==0 and "PAID" in pd[1], pd
+        assert pd[2]==0 and pd[3]==0, f"बिना QR पर्ची में कोई तस्वीर/उल्टा रंग नहीं {pd}"
+        assert pd[4]-1200<=1500, pd
         # 5) झलक की तस्वीर
         await pg.evaluate("t=>{const d=document.createElement('pre');d.id='fpPrev';d.style.cssText='position:fixed;inset:0;z-index:99999;background:#fff;color:#000;font:14px monospace;padding:12px;margin:0';d.textContent=t;document.body.appendChild(d)}", T)
         await pg.screenshot(path=f"{SHOTS}/fastprint-1-parchi.png"); await pg.evaluate("document.getElementById('fpPrev').remove()")
