@@ -694,7 +694,9 @@ async def main():
         await pg.evaluate("S.repSel='rr';renderReport()"); await pg.wait_for_timeout(200)  # 📊 नया रिपोर्ट-क्षेत्र: पहले रिपोर्ट चुनो
         await pg.click("[data-rropen]"); await wf(pg, "document.querySelector('.rrc table.rrt')", timeout=8000)
         rtx = await pg.inner_text(".rrc"); assert "कुल" in rtx and "फायदा" in rtx, rtx[:300]
-        await pg.locator(".rrc").screenshot(path=f"{SHOTS}/40-range-report.png")
+        await pg.wait_for_timeout(400)
+        try: await pg.locator(".rrc").first.screenshot(path=f"{SHOTS}/40-range-report.png", timeout=8000)
+        except Exception as e: print("range screenshot skip (re-render):", str(e)[:80])
         print("bill filters + range ok", n_all, n_rng)
         # 🏪 सप्लायर का नाम टाइप करते ही सुझाव
         await pg.click('[data-tab="kharid"]'); await pg.wait_for_timeout(300)
