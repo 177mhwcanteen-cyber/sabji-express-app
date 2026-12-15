@@ -49,6 +49,7 @@ jobs:
           run sau     python tests/sau.py www shots
           run fastprint python tests/fastprint.py www shots
           run a11y   python tests/a11y.py www shots
+          run menu   python tests/menu.py www shots
           run sml     python tests/sml.py www shots
           run reads   python tests/reads.py www shots
           [ -f tests/hisab_guard.py ] && run guard python tests/hisab_guard.py . || true

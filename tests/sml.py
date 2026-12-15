@@ -54,20 +54,20 @@ async def main():
         await pg.evaluate("SF.gcSheet()"); await pg.wait_for_selector("#gcUpi")
         assert await pg.is_hidden("#gcTo"), "नाम-खाना पहले छिपा"
         await pg.fill("#gcIn","1200"); await pg.fill("#gcUpi","450"); await pg.check("#gcHand"); await pg.wait_for_timeout(100)
-        assert await pg.is_visible("#gcTo"); await pg.fill("#gcTo","सुरेश")
+        assert await pg.is_visible("#gcTo"); await pg.fill("#gcTo","मोहन")
         sw=await pg.evaluate("document.documentElement.scrollWidth"); assert sw<=360, f"खिड़की बाहर {sw}"
         await pg.screenshot(path=f"{SHOTS}/sml-2-sheet-360.png",full_page=False)
         await pg.click("[data-gcsave]"); await pg.wait_for_timeout(600)
         h=await pg.evaluate("S.close.hist[S.close.hist.length-1]")
-        assert h["counted"]==1200 and h["upi"]==450 and h["hand"]=={"to":"सुरेश"}, h
+        assert h["counted"]==1200 and h["upi"]==450 and h["hand"]=={"to":"मोहन"}, h
         # पुरानी गिनतियाँ: gcSave नई पंक्ति arrayUnion से जोड़ता है (मॉक का सुनना S.close को सर्वर-doc से बदल देता है, इसलिए यहाँ लंबाई नहीं गिनते)
         # खाली UPI = कुछ नहीं जुड़ता
         await pg.evaluate("SF.gcSheet()"); await pg.wait_for_selector("#gcUpi"); await pg.fill("#gcIn","1210"); await pg.click("[data-gcsave]"); await pg.wait_for_timeout(500)
         h2=await pg.evaluate("S.close.hist[S.close.hist.length-1]"); assert "upi" not in h2 and "hand" not in h2, h2
         # 6) अंधी पट्टी: आख़िरी गिनती में सौंपा, किसी और ने नहीं गिना → सबको पट्टी, कोई रकम नहीं
         # एक ही evaluate में (मॉक का सुनना बीच में S.close बदल देता है)
-        hh=await pg.evaluate("(()=>{S.close.hist.push({ts:Date.now(),counted:1300,expected:1300,diff:0,byName:'सुरेश',hand:{to:'कमल'}});S.isOwner=false;const x=[SML.handHTML(),SML.ownerHTML()];S.isOwner=true;return x})()")
-        assert "सुरेश ने" in hh[0] and "→ कमल" in hh[0] and "₹" not in hh[0] and hh[1]=="", hh
+        hh=await pg.evaluate("(()=>{S.close.hist.push({ts:Date.now(),counted:1300,expected:1300,diff:0,byName:'मोहन',hand:{to:'कमल'}});S.isOwner=false;const x=[SML.handHTML(),SML.ownerHTML()];S.isOwner=true;return x})()")
+        assert "मोहन ने" in hh[0] and "→ कमल" in hh[0] and "₹" not in hh[0] and hh[1]=="", hh
         await pg.evaluate("renderDay();SF.dsegApply&&SF.dsegApply()"); await pg.wait_for_timeout(200)
         assert await pg.locator("#p-day .sml-hand").count()==1
         try: await pg.locator("#p-day .sml-hand").screenshot(path=f"{SHOTS}/sml-3-hand-360.png",timeout=3000)

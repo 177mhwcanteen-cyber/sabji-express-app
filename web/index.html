@@ -620,6 +620,12 @@ html .cartbtn:active{transform:scale(.985)}
 html body .chip,html body .snav button,html body .dseg button,html body .rctl button{min-height:38px}
 html body .chip,html body .snav button{display:inline-flex;align-items:center;justify-content:center}
 html body .lnk{min-height:38px;padding:0 6px;display:inline-flex;align-items:center}
+/* ☰ सब काम (se-menu.js, 15-12) */
+html body .smn-b{flex:none;min-width:38px;min-height:38px;padding:0;font-size:18px;max-width:none;display:inline-flex;align-items:center;justify-content:center;margin-right:4px}
+.smn-q{width:100%;box-sizing:border-box;min-height:44px;margin:4px 0 8px;padding:8px 12px;border:1.5px solid var(--line);border-radius:12px;font-size:15px;background:var(--surface);color:var(--ink)}
+.smn-g h4{margin:10px 0 4px;font-size:13px;color:var(--muted)}.smn-g h4 span{font-weight:400}
+html body .smn-r{display:flex;align-items:center;gap:10px;width:100%;min-height:46px;text-align:left}.smn-r i{font-style:normal;font-size:20px;width:26px;text-align:center;flex:none}
+.smn-r .mid{flex:1;min-width:0;display:grid}.smn-r .mid b{font-size:14.5px;overflow-wrap:anywhere}.smn-r .mid small{color:var(--muted);font-size:12px}.smn-r em{font-style:normal;color:var(--muted)}
 </style>
 
 <header class="px">
@@ -1718,6 +1724,7 @@ function renderReport(){
   let fav=[];try{fav=JSON.parse(lsGet("rep_fav")||(window.SFM?'["full","items","firms"]':'["full","items","galla"]'))}catch(e){}
   const alerts=(window.SCL?SCL.cardHTML():"")+(window.SAU?SAU.html()+SAU.ratesHTML():"")+(window.SF?SF.cancelReqsHTML():"")+(window.SF&&SF.hiRateHTML?SF.hiRateHTML():"")+(window.SR&&SR.lowRatesHTML?SR.lowRatesHTML():"")+(window.SB?SB.editsHTML():"")+(window.SR?SR.pendingItemsHTML():"")+(window.SX&&SX.ownAlertsHTML?SX.ownAlertsHTML():"")+(window.SF&&SF.buyGapHTML?SF.buyGapHTML():"")+cartRmHTML()+guardHTML();
   const GO={daybook:"bills",kharch:"day",stock:"day",ledger:"udhar",route:"route"};REP.forEach(r=>{if(GO[r.id])r.tab=GO[r.id]});
+  S._reps=REP.map(r=>({id:r.id,ic:r.ic,t:r.t,tab:r.tab}));/* ☰ सब काम (se-menu) की खोज के लिए */
   const sel=REP.find(r=>r.id===S.repSel&&!r.tab);
   const row=r=>`<div class="rp-r${r.warn?" warn":""}"><button type="button" class="rp-go" ${r.tab?`data-rtab="${r.tab}"`:`data-rsel="${r.id}"`}><i>${r.ic}</i><b>${r.t}</b>${r.hint?`<small>${esc(r.hint)}</small>`:""}<em>${r.tab?"↗":"›"}</em></button><button type="button" class="rp-st${fav.includes(r.id)?" on":""}" data-rfav="${r.id}" aria-label="पसंदीदा">${fav.includes(r.id)?"★":"☆"}</button></div>`;
   const head=`<div class="daterow"><h2 class="sec" style="margin:0;flex:1">📊 रिपोर्ट</h2><input class="inp" type="date" id="repDate" value="${date}" aria-label="तारीख"></div>`;
@@ -1991,6 +1998,7 @@ boot();
 <script src="se-watch.js"></script>
 <script src="se-claude.js"></script>
 <script src="se-bkp.js"></script>
+<script src="se-menu.js"></script>
 <script src="se-apk.js"></script>
 <script src="se-milan.js"></script>
 <script src="se-audit.js"></script>
