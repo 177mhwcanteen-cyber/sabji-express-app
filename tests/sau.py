@@ -49,7 +49,7 @@ async def main():
         # 3) चुप घंटी: नई 🔴 बातें गिनती में, कार्ड देखने पर शून्य; कोई beep/vibrate नहीं
         await pg.evaluate("window.__bz=0;navigator.vibrate=()=>{__bz++;return true};window.AudioContext=function(){__bz++;return {}};window.toast0=toast;window.__T=[];toast=(m)=>{__T.push(m)}")
         f=await pg.evaluate("SAU.fresh()"); assert f==6, f
-        await pg.evaluate("ownerOpenNote()"); T=await pg.evaluate("__T"); assert any("6 नई जोखिम-बात" in x for x in T), T
+        await pg.evaluate("ownerOpenNote()"); T=await pg.evaluate("__T"); assert any(x and "6 नई जोखिम-बात" in str(x) for x in T), T
         # 4) रिपोर्ट में कार्ड
         await pg.click('[data-tab="report"]'); await pg.evaluate("S.repSel='';renderReport()"); await pg.wait_for_timeout(400)
         txt=await pg.inner_text("#p-report")
@@ -68,7 +68,7 @@ async def main():
         assert h==["","","",0], h
         await pg.evaluate("toast=toast0;S.tab='bill';showTab()"); await pg.wait_for_timeout(200)
         n0=await pg.evaluate("S.dayBills.length")
-        await pg.evaluate("""async()=>{S.mode='walk';S.cart=[{key:'k1',id:'aloo',name:'आलू',unit:'kg',qty:1,rate:50,board:50,amt:50}];await saveBill()}"""); await pg.wait_for_timeout(1500)
+        await pg.evaluate("""async()=>{S.mode='walk';S.cart=[{key:'k1',id:'aloo',name:'आलू',unit:'kg',qty:1,rate:50,board:50,amt:50}];S.chk={no:'',disc:0,pay:'cash',given:'',cashPart:'',upiOk:false};await saveBill()}"""); await pg.wait_for_timeout(1500)
         assert await pg.evaluate("S.dayBills.length")>n0 or await pg.evaluate("S.cart.length")==0, "बिल बना"
         assert not errs, errs
         print("✅ ऑडिटर टेस्ट पास")

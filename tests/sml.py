@@ -77,7 +77,7 @@ async def main():
         # 7) बिलिंग चलती रहे
         await pg.evaluate("S.tab='bill';showTab()"); await pg.wait_for_timeout(200)
         n0=await pg.evaluate("S.dayBills.length")
-        await pg.evaluate("""async()=>{S.mode='walk';S.cart=[{key:'k1',id:'aloo',name:'आलू',unit:'kg',qty:1,rate:50,board:50,amt:50}];await saveBill()}"""); await pg.wait_for_timeout(1500)
+        await pg.evaluate("""async()=>{S.mode='walk';S.cart=[{key:'k1',id:'aloo',name:'आलू',unit:'kg',qty:1,rate:50,board:50,amt:50}];S.chk={no:'',disc:0,pay:'cash',given:'',cashPart:'',upiOk:false};await saveBill()}"""); await pg.wait_for_timeout(1500)
         assert await pg.evaluate("S.dayBills.length")>n0 or await pg.evaluate("S.cart.length")==0, "बिल बना"
         assert not errs, errs
         print("✅ गल्ला सौंपना + UPI मिलान टेस्ट पास")
