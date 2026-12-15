@@ -500,6 +500,15 @@ header{background:color-mix(in srgb,var(--leaf) 90%,transparent);-webkit-backdro
 /* net status */
 .netbar{display:flex;align-items:center;gap:8px;justify-content:center;font-size:13px;font-weight:700;border-radius:12px;padding:6px 10px;margin-bottom:8px}
 .netbar.off{background:var(--chili-bg);color:var(--chili)}.netbar.sync{background:var(--sky-bg);color:var(--sky)}.netbar.ok{background:var(--ok-bg);color:var(--leaf)}
+/* ⏳ रुके बिल: कारण + क्या करें + बटन · 📲 नया APK पट्टी (15-12, 177 से — web/se-bkp.js, se-apk.js) */
+.netbar.nbk{flex-direction:column;align-items:stretch;text-align:left;gap:4px}
+.nbk-do{font-weight:500;font-size:12.5px}.nbk-s{font-weight:500;font-size:11.5px;opacity:.85}
+.nbk-b{display:flex;flex-wrap:wrap;gap:6px}.nbk-b button{flex:1 1 auto;min-height:44px;border-radius:10px;border:1px solid currentColor;background:var(--surface);color:inherit;font:inherit;font-size:12.5px;font-weight:700;padding:6px 8px}
+.sakbar{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:700;border-radius:12px;padding:6px 10px;margin-bottom:8px;background:var(--sky-bg);color:var(--sky)}
+.sakbar>span{flex:1}.sakbar.zr{background:var(--chili-bg);color:var(--chili)}
+.sakbar .sak-go{min-height:44px;border-radius:10px;border:0;background:var(--sky);color:var(--surface);padding:6px 10px;font:inherit;font-weight:800}.sakbar.zr .sak-go{background:var(--chili)}
+.sakbar .sak-x{min-width:44px;min-height:44px;border:0;background:none;color:inherit;font-size:16px}
+.sakcard .sak-row{display:flex;flex-wrap:wrap;gap:4px 14px;margin:2px 0}.sakcard .sak-btns{display:grid;gap:6px;margin-top:6px}
 /* live */
 .live{display:grid;gap:8px;margin-bottom:14px}
 .livep{display:flex;align-items:center;gap:10px;background:var(--surface);border-radius:16px;padding:10px 12px;box-shadow:var(--shadow)}
@@ -620,6 +629,7 @@ html .cartbtn:active{transform:scale(.985)}
 
 <main class="px" id="main">
   <div class="netbar" id="netbar" hidden></div>
+  <div class="sakbar" id="sakBar" hidden></div>
   <section id="p-bill">
     <div id="demo" class="demo" hidden>डेमो मोड: यहाँ बने बिल सेव नहीं होंगे। Firebase जुड़ते ही असली ऐप चलेगा।</div>
     <div class="modes" id="modes"></div>
@@ -1357,7 +1367,7 @@ function myToday(){const me=biller();const bl=liveBills().filter(b=>b.byName===m
 async function beat(){
   if(S.demo||!S.db||!biller()||document.hidden)return;
   const t=myToday();
-  try{await S.db.collection("presence").doc(hkey(biller())).set({name:biller(),ts:Date.now(),owner:!!S.isOwner,cart:cartTotal(),tabs:S.bt.length,n:t.n,amt:t.amt,pending:outbox().length,obErr:S.obErr||""})}catch(e){}
+  try{await S.db.collection("presence").doc(hkey(biller())).set({name:biller(),ts:Date.now(),owner:!!S.isOwner,cart:cartTotal(),tabs:S.bt.length,n:t.n,amt:t.amt,pending:outbox().length,obErr:S.obErr||"",ver:SE.version||"",apk:window.SAK&&SAK.myCode?SAK.myCode():0})}catch(e){}
 }
 function agoTxt(ts){const m=Math.round((Date.now()-ts)/60000);return m<1?"अभी":m<60?m+" मिनट पहले":Math.round(m/60)+" घंटे पहले"}
 function liveHTML(){
@@ -1404,7 +1414,7 @@ async function flushOutbox(){
      अब: पक्की गलती (अनुमति/गलत डेटा) वाला बिल अलग, बाकी आगे जाएँ; कारण पट्टी पर + Sentry में; 3 बार अटका बिल विक्रम जी के फोन से चढ़े (OBR).
      सिर्फ़ नेट/कोटा वाली गलती पर रुको (तब बाकी भी नहीं जाएँगे)। */
   try{for(const item of [...o]){
-    try{await commitBill(item);o=outbox().filter(x=>x.bill.no!==item.bill.no&&x.bill.no!==item.bill.noWas);saveOutbox(o);sent++;S.obErr="";if(item.bill.noWas)toast("⚠ बिल "+item.bill.noWas+" का नंबर दूसरे फोन से टकराया — नया नंबर "+item.bill.no+" (दोनों बिल सुरक्षित)")}
+    try{await commitBill(item);o=outbox().filter(x=>x.bill.no!==item.bill.no&&x.bill.no!==item.bill.noWas);saveOutbox(o);sent++;S.obErr="";try{window.SBK&&(SBK.ok(item.bill.no),item.bill.noWas&&SBK.ok(item.bill.noWas))}catch(x){}if(item.bill.noWas)toast("⚠ बिल "+item.bill.noWas+" का नंबर दूसरे फोन से टकराया — नया नंबर "+item.bill.no+" (दोनों बिल सुरक्षित)")}
     catch(e){const code=String(e&&(e.code||e.name)||"unknown"),msg=String(e&&(e.message||e.msg)||(code==="timeout"?"नेट धीमा — समय पर जवाब नहीं":"")||"").slice(0,140),hard=OBR.hard(code);S.obErr=code;
       const cur=outbox();const i=cur.findIndex(x=>x.bill.no===item.bill.no||x.bill.no===item.bill.noWas);
       if(i>-1){const pe=cur[i].err||{};cur[i]=item;cur[i].err={c:code,m:msg,ts:Date.now(),n:(pe.c===code?(+pe.n||0):0)+1,rep:pe.c===code?pe.rep:0};
@@ -1429,7 +1439,7 @@ var OBR={
   async owner(){if(S.demo||!S.db||!S.isOwner||OBR._run)return 0;OBR._run=1;let n=0,bad=0;const left=[];
     try{const s=await S.db.collection("days/_obx/meta").get();
       for(const d of s.docs){const x=d.data()||{},it=x.item;if(!it||!it.bill||!it.bill.no)continue;
-        try{await commitBill({bill:it.bill,done:it.done||{},localStock:true});await d.ref.delete();n++}catch(e){bad++;const c=String(e&&(e.code||e.message)||e).slice(0,80);
+        try{await commitBill({bill:it.bill,done:it.done||{},localStock:true});await d.ref.delete();n++;try{window.SBK&&SBK.ok(it.bill.no)}catch(x){}}catch(e){bad++;const c=String(e&&(e.code||e.message)||e).slice(0,80);
           left.push({no:it.bill.no,byName:x.byName||it.bill.byName||"",total:+it.bill.total||0,ts:x.ts||0,err:c});
           try{window.SEW&&SEW.report("मालिक-बचाव भी अटका: "+c,{bill:it.bill.no})}catch(y){}}}
       OBR.left=left;OBR.done+=n;OBR.lastRun=Date.now()}
@@ -1440,6 +1450,8 @@ window.OBR=OBR;
 function netbar(mode){
   const el=$("#netbar");if(!el)return;const n=outbox().length,off=navigator.onLine===false;
   if(mode==="sync"&&n){el.className="netbar sync";el.textContent="🔄 "+n+" बिल भेज रहे हैं…";el.hidden=false;return}
+  /* ⏳ 15-12 (177 जैसा — "कोई बिल कभी न अटके"): रुके बिल हों तो साफ़ कारण + क्या करें + 🔁/📶/📤 बटन (web/se-bkp.js) */
+  if(n&&window.SBK&&SBK.barHTML){el.className="netbar off nbk";el.innerHTML=SBK.barHTML(n);el.hidden=false;return}
   if(off){el.className="netbar off";el.textContent="📴 इंटरनेट नहीं है — बिलिंग चालू है"+(n?" · "+n+" बिल फोन में सेव":"");el.hidden=false;return}
   if(n){const E=S.obErr||(outbox().find(x=>x.err)||{err:{}}).err.c||"";el.className="netbar off";el.textContent="⏳ "+n+" बिल भेजने बाकी"+(E?" — रुकावट: "+(OBR.hard(E)?"अनुमति/डेटा ("+E+") · 3 कोशिश के बाद विक्रम जी के फोन से चढ़ेंगे":E==="resource-exhausted"?"Firebase की आज की सीमा भर गई":"नेट धीमा ("+E+")"):" — इंटरनेट मिलते ही अपने-आप जाएँगे");el.hidden=false;return}
   el.hidden=true;
@@ -1736,7 +1748,7 @@ function renderSettings(){
   const s=S.settings;
   $("#p-set").innerHTML=`<h2 class="sec">रेट व सेटिंग</h2>
   <p class="note" style="margin-top:-6px">यहाँ बदला रेट तुरंत सब कर्मचारियों के फोन पर और ऑनलाइन ऑर्डर-पेज पर लागू होगा। कर्मचारी ये पेज नहीं देख सकता।</p>
-  ${updBoxHTML()}<div class="list" style="padding:12px 14px;display:grid;gap:10px">
+  ${updBoxHTML()}${window.SAK?SAK.cardHTML():""}${window.SBK?`<div style="margin-top:8px">${SBK.cardHTML()}</div>`:""}<div class="list" style="padding:12px 14px;display:grid;gap:10px">
     <div class="lock">🔒<div><span class="note">UPI पक्की लगी है (कोई नहीं बदल सकता)</span><b>${esc(UPI_FIXED.upi)}</b><span class="note">${esc(UPI_FIXED.payee)} · Google Pay · बदलनी हो तो विक्रम जी Claude से बदलवाएँ</span></div></div>
     <label class="fld">आपका WhatsApp नंबर (बिल रद्द की अर्ज़ी इसी पर आएगी)<input class="inp" id="s-ownerPh" data-sf="ownerPh" inputmode="tel" value="${esc(s.ownerPh||"")}" placeholder="10 अंक"></label>
     <label class="fld">दुकान/गाड़ी का ऑर्डर नंबर (बिल पर छपेगा)<input class="inp" id="s-shopPh" data-sf="shopPh" inputmode="tel" value="${esc(s.shopPh||"")}" placeholder="10 अंक"></label>
@@ -1864,7 +1876,7 @@ function openBiller(next){
   <button class="big" data-ok>सेव करें</button></div></div>`;
   $("#sheet").onclick=e=>{if(e.target.matches("[data-close]")){closeSheet();return}if(e.target.closest("[data-ok]")){const v=$("#bName").value.trim();if(!v){toast("नाम लिखें");return}S.staff=v;lsSet("se_staff",v);closeSheet();renderTabs();next&&next()}};
 }
-$("#who").onclick=()=>{if(!S.demo){$("#sheet").innerHTML=`<div class="scrim" data-close><div class="sheet px" role="dialog" aria-label="बिलर"><div class="grab"></div><div class="sh-head"><h3>👤 ${esc(biller())}</h3><button class="x" data-close aria-label="बंद करें">✕</button></div><p class="note">इस फोन पर अभी आपके नाम से बिल बन रहे हैं${S.isOwner?" (मालिक)":""}।</p><button class="big ghost" data-prnsheet>🖨️ प्रिंटर${SE.printer.addr?" · "+esc(SE.printer.name):" जोड़ें"}</button>${updBoxHTML()}<button class="big ghost" data-logout>लॉग-आउट — दूसरा व्यक्ति</button><p class="verline">ऐप संस्करण ${esc(SE.version)}${SE.isNative?" · Android":" · वेब"}</p></div></div>`;$("#sheet").onclick=e=>{if(e.target.matches("[data-close]")||e.target.closest("[data-close].x")){closeSheet();return}if(e.target.closest("[data-logout]")){closeSheet();logoutStaff()}};return}openBiller()};
+$("#who").onclick=()=>{if(!S.demo){$("#sheet").innerHTML=`<div class="scrim" data-close><div class="sheet px" role="dialog" aria-label="बिलर"><div class="grab"></div><div class="sh-head"><h3>👤 ${esc(biller())}</h3><button class="x" data-close aria-label="बंद करें">✕</button></div><p class="note">इस फोन पर अभी आपके नाम से बिल बन रहे हैं${S.isOwner?" (मालिक)":""}।</p><button class="big ghost" data-prnsheet>🖨️ प्रिंटर${SE.printer.addr?" · "+esc(SE.printer.name):" जोड़ें"}</button>${updBoxHTML()}${window.SAK&&SE.isNative?SAK.cardHTML():""}<button class="big ghost" data-logout>लॉग-आउट — दूसरा व्यक्ति</button><p class="verline">ऐप संस्करण ${esc(SE.version)}${SE.isNative?" · Android":" · वेब"}</p></div></div>`;$("#sheet").onclick=e=>{if(e.target.matches("[data-close]")||e.target.closest("[data-close].x")){closeSheet();return}if(e.target.closest("[data-logout]")){closeSheet();logoutStaff()}};return}openBiller()};
 /* 🔄 ऐप अपडेट करें (177 MH जैसा) — 👤 खिड़की और सेटिंग में; अपने-आप भी हर 30 मिनट/वापस आते ही (SE.autoUpdateLoop) */
 /* 🖨️ प्रिंटर (हर फोन का अपना, हर साथी खुद जोड़ सके) — Xprinter XP-P502A 58mm जैसे; docs/PARCHI-PROMPT-2026-11-27.md */
 function prnSheet(){const on=k=>{try{return localStorage.getItem(k)!=="0"}catch(e){return true}};
@@ -1967,5 +1979,7 @@ boot();
 <script src="se-plus.js"></script>
 <script src="se-watch.js"></script>
 <script src="se-claude.js"></script>
+<script src="se-bkp.js"></script>
+<script src="se-apk.js"></script>
 
 </body></html>

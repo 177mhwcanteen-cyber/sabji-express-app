@@ -76,4 +76,6 @@
     <uses-permission android:name="android.permission.VIBRATE" />
     <uses-permission android:name="android.permission.USE_FULL_SCREEN_INTENT" />
     <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
+    <!-- 15-12-2026: ऐप के अंदर से नया APK (177 जैसा) — सिर्फ़ इसी ऐप के GitHub Releases से, हमेशा ऊपर से इंस्टॉल -->
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
 </manifest>

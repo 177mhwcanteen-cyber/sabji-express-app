@@ -16,5 +16,10 @@ window.SE_CONFIG = {
   ownerName: "विक्रम जी",
   // Google Apps Script वेब-ऐप का URL (…/exec) — खरीद के बिल की फोटो Drive में भेजने के लिए
   photoUrl: "",
-  updateUrl: "https://177mhwcanteen-cyber.github.io/sabji-express-app/"
+  updateUrl: "https://177mhwcanteen-cyber.github.io/sabji-express-app/",
+  // 📲 15-12-2026: ऐप के अंदर से नया APK (web/se-apk.js) — सिर्फ़ इसी ऐप की GitHub Releases (177/भैरव से कभी न मिले)
+  apk: { repo: "177mhwcanteen-cyber/sabji-express-app", name: "sabji-express.apk", pkg: "in.sabjiexpress.billing" },
+  // 🔐 रुके बिल का ताले वाला बैकअप (web/se-bkp.js) — निजी रिपो sabji-hisab की chabi/pub.json (बदले तो यह भी बदलो)
+  bkp: { kid: "k1797337284", pub: "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEA3LBR83BsA6s280YmZlJLNSjJ3Yoyw2EYowwPEO0NDLgi7OuujVRgdL8Tf707KRJupuWEe4qAJWKjgHlsW3pk3tGEwoc2LQelbPHKfrbj+Mh+L3pa9ytllZa0zkGwyWqJTY1U0pZxBxh8A2mulltlvQgKO3xN3shCAbDLSKd6otXI8ZO5oEF9s5ODl4dBUcNC6B2Rpzbhi+yyAWFdpkcFsuYvKItg0Phj0j8tlwu1cQ1pKb0hJssETTP6gFNrWAAESVIJ4w5Hh/rN1ZRsaihUvSwwZ407dWXObTFAXtQFpUN6nisFQ6CthDkSEQScxb99DhtWGM84i8XVqt/JfxFiVwIDAQAB" },
+  bkpWa: "9509553600", // 📤 रुके बिल की फ़ाइल WhatsApp पर इसी नंबर (मालिक) को
 };

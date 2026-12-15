@@ -30,7 +30,7 @@ jobs:
         with:
           python-version: "3.12"
       - run: npm ci
-      - run: pip install playwright numpy opencv-python-headless && python -m playwright install --with-deps chromium
+      - run: pip install playwright numpy opencv-python-headless cryptography && python -m playwright install --with-deps chromium
       - run: npm run build
       # ⛔ टेस्ट कभी सीधे web/ पर नहीं — www (बिल्ड की नकल) पर
       - name: सारे टेस्ट
@@ -44,6 +44,8 @@ jobs:
           run claude  python tests/claude.py www
           run obq     python tests/obq.py www
           run wt      python tests/wt.py www shots
+          run apk     python tests/apk.py www shots
+          run bkp     python tests/bkp.py www shots
           [ -f tests/hisab_guard.py ] && run guard python tests/hisab_guard.py . || true
           # 📱 360px पर हर टैब/शीट की फोटो (उजली + अँधेरी) — shots/360/gallery
           GALLERY=1 VW=360 run e2e-360 python tests/e2e.py www shots/360
@@ -55,3 +57,26 @@ jobs:
           name: shots
           path: shots
           retention-days: 7
+
+  # 📱 15-12: android/ बदला हो (main से अलग) तो APK की Java पहले यहीं बनकर जाँचे — टूटा APK कभी main पर न पहुँचे (बिना चाबी, debug)
+  apk-jaanch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+      - id: d
+        run: git fetch origin main && (git diff --name-only origin/main HEAD | grep -q '^android/' && echo ch=1 || echo ch=0) >> "$GITHUB_OUTPUT"
+      - if: steps.d.outputs.ch == '1'
+        uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+      - if: steps.d.outputs.ch == '1'
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 21
+      - if: steps.d.outputs.ch == '1'
+        run: npm ci && npm run build && npx cap sync android && cd android && chmod +x gradlew && ./gradlew --no-daemon compileDebugJavaWithJavac

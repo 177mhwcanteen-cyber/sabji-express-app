@@ -438,4 +438,172 @@ public class BtPrinterPlugin extends Plugin {
             call.resolve();
         } catch (Exception e) { call.reject("फाइल नहीं बनी: " + e.getMessage()); }
     }
+
+    /* ===== 15-12-2026 (विक्रम जी: "हाँ, APK वाला काम बनाओ") — 177 MH से हू-ब-हू: सेटिंग खोलना, ऐप के अंदर APK, रुके बिल का ताले वाला बैकअप ===== */
+    @PluginMethod
+    public void openSettings(PluginCall call) {
+        String what = call.getString("what", "app"); Context c = getContext();
+        try {
+            Intent i;
+            switch (what) {
+                case "net": i = Build.VERSION.SDK_INT >= 29 ? new Intent(android.provider.Settings.Panel.ACTION_INTERNET_CONNECTIVITY) : new Intent(android.provider.Settings.ACTION_WIRELESS_SETTINGS); break;
+                case "a11y": i = new Intent(android.provider.Settings.ACTION_ACCESSIBILITY_SETTINGS); break;
+                case "battery": i = new Intent(android.provider.Settings.ACTION_BATTERY_SAVER_SETTINGS); break;
+                case "air": i = new Intent(android.provider.Settings.ACTION_AIRPLANE_MODE_SETTINGS); break; /* 13-12: बिल अटके तो एरोप्लेन बंद-चालू */
+                case "wifi": i = new Intent(android.provider.Settings.ACTION_WIFI_SETTINGS); break;
+                default: i = new Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + c.getPackageName()));
+            }
+            i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK); c.startActivity(i); call.resolve();
+        } catch (Exception e) { call.reject("settings: " + e.getMessage()); }
+    }
+
+    /* ================= 📲 13-12-2026 (विक्रम जी): ऐप के अंदर से नया APK — डाउनलोड + इंस्टॉल-स्क्रीन =================
+       सिर्फ़ इसी संस्था के GitHub Releases का लिंक (repo JS से, लिंक github.com/<repo>/releases/download/ से ही शुरू हो),
+       फ़ाइल का package इसी ऐप का हो और संस्करण नया हो — तभी इंस्टॉल-स्क्रीन। हमेशा ऊपर से इंस्टॉल (पुराना ऐप हटाना नहीं, डेटा/बिल सुरक्षित)। */
+    private long myCode() {
+        try {
+            android.content.pm.PackageInfo pi = getContext().getPackageManager().getPackageInfo(getContext().getPackageName(), 0);
+            return Build.VERSION.SDK_INT >= 28 ? pi.getLongVersionCode() : pi.versionCode;
+        } catch (Exception e) { return 0; }
+    }
+    private boolean canInstall() {
+        try { return Build.VERSION.SDK_INT < 26 || getContext().getPackageManager().canRequestPackageInstalls(); } catch (Exception e) { return false; }
+    }
+    private File apkFile() { File d = new File(getContext().getCacheDir(), "apk"); d.mkdirs(); return new File(d, "naya.apk"); }
+
+    @PluginMethod
+    public void apkInfo(PluginCall call) {
+        JSObject r = new JSObject();
+        r.put("code", myCode()); r.put("pkg", getContext().getPackageName()); r.put("can", canInstall()); r.put("sdk", Build.VERSION.SDK_INT);
+        call.resolve(r);
+    }
+    @PluginMethod
+    public void apkPerm(PluginCall call) {
+        JSObject r = new JSObject(); boolean can = canInstall(); r.put("can", can);
+        if (!can && Boolean.TRUE.equals(call.getBoolean("open", false)) && Build.VERSION.SDK_INT >= 26) {
+            try {
+                Intent i = new Intent(android.provider.Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:" + getContext().getPackageName()));
+                i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK); getContext().startActivity(i); r.put("opened", true);
+            } catch (Exception e) { r.put("opened", false); }
+        }
+        call.resolve(r);
+    }
+    @PluginMethod
+    public void apkGet(final PluginCall call) {
+        final String repo = call.getString("repo", "");
+        final String url = call.getString("url", "");
+        if (repo == null || !repo.matches("[\\w.-]+/[\\w.-]+") || url == null || url.contains("..")
+            || !url.startsWith("https://github.com/" + repo + "/releases/download/") || !url.endsWith(".apk")) { call.reject("गलत लिंक — सिर्फ़ इसी ऐप के GitHub Releases से"); return; }
+        new Thread(() -> {
+            File f = apkFile(); File tmp = new File(f.getPath() + ".part");
+            try {
+                java.net.HttpURLConnection cn = null; String u = url;
+                for (int hop = 0; ; hop++) {
+                    if (hop > 6) throw new Exception("बहुत redirect");
+                    cn = (java.net.HttpURLConnection) new java.net.URL(u).openConnection();
+                    cn.setInstanceFollowRedirects(false); cn.setConnectTimeout(20000); cn.setReadTimeout(40000);
+                    cn.setRequestProperty("User-Agent", "sabji-express-app");
+                    int st = cn.getResponseCode();
+                    if (st >= 300 && st < 400) {
+                        String loc = cn.getHeaderField("Location"); cn.disconnect();
+                        if (loc == null) throw new Exception("redirect");
+                        String h = Uri.parse(loc).getHost();
+                        if (!loc.startsWith("https://") || h == null || !(h.equals("github.com") || h.endsWith(".githubusercontent.com"))) throw new Exception("अनजाना पता");
+                        u = loc; continue;
+                    }
+                    if (st != 200) throw new Exception("HTTP " + st);
+                    break;
+                }
+                long tot = cn.getContentLengthLong(), got = 0; int last = -1;
+                try (java.io.InputStream in = cn.getInputStream(); FileOutputStream os = new FileOutputStream(tmp)) {
+                    byte[] buf = new byte[65536]; int n;
+                    while ((n = in.read(buf)) > 0) {
+                        os.write(buf, 0, n); got += n;
+                        int pc = tot > 0 ? (int) (got * 100 / tot) : -1;
+                        if (pc != last && (pc < 0 ? got % (1 << 20) < 65536 : true)) { last = pc; JSObject p = new JSObject(); p.put("pc", pc); p.put("got", got); p.put("tot", tot); notifyListeners("apkProgress", p); }
+                    }
+                }
+                cn.disconnect();
+                if (tot > 0 && got != tot) throw new Exception("फ़ाइल अधूरी आई");
+                f.delete(); if (!tmp.renameTo(f)) throw new Exception("फ़ाइल सेव नहीं");
+                android.content.pm.PackageInfo ai = getContext().getPackageManager().getPackageArchiveInfo(f.getPath(), 0);
+                if (ai == null) { f.delete(); throw new Exception("फ़ाइल खराब/अधूरी"); }
+                if (!getContext().getPackageName().equals(ai.packageName)) { f.delete(); throw new Exception("यह दूसरे ऐप/संस्था का APK है — नहीं लगेगा"); }
+                long nc = Build.VERSION.SDK_INT >= 28 ? ai.getLongVersionCode() : ai.versionCode;
+                JSObject r = new JSObject(); r.put("ok", true); r.put("code", nc); r.put("mine", myCode()); r.put("size", f.length()); r.put("can", canInstall());
+                call.resolve(r);
+            } catch (Exception e) { tmp.delete(); call.reject("डाउनलोड नहीं हुआ: " + e.getMessage()); }
+        }).start();
+    }
+    @PluginMethod
+    public void apkOpen(PluginCall call) {
+        File f = apkFile();
+        if (!f.exists()) { call.reject("पहले डाउनलोड करें"); return; }
+        try {
+            Uri uri = FileProvider.getUriForFile(getContext(), getContext().getPackageName() + ".fileprovider", f);
+            Intent i = new Intent(Intent.ACTION_VIEW);
+            i.setDataAndType(uri, "application/vnd.android.package-archive");
+            i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_ACTIVITY_NEW_TASK);
+            getContext().startActivity(i);
+            JSObject r = new JSObject(); r.put("can", canInstall()); call.resolve(r);
+        } catch (Exception e) { call.reject("इंस्टॉल-स्क्रीन नहीं खुली: " + e.getMessage()); }
+    }
+
+    /* ================= 🔐 13-12-2026: रुके बिलों का ताले वाला बैकअप — फ़ोन के Downloads/VBE-बिल-बैकअप में =================
+       फ़ाइल JS में पहले से ताले में (RSA+AES) आती है; यहाँ सिर्फ़ लिखना/पढ़ना। ऐप अपडेट / कैश-सफ़ाई में नहीं मिटती।
+       Android 10+ : MediaStore Downloads · Android 7-9 : ऐप का बाहरी फ़ोल्डर (Android/data/<ऐप>/files/VBE-बिल-बैकअप) */
+    private static final String BKP_DIR = "VBE-बिल-बैकअप";
+    private String bkpName(PluginCall call) { String n = call.getString("name", "ruke-bill.vbe"); return n.replaceAll("[^A-Za-z0-9._-]", "_"); }
+    private Uri bkpFind(String name) {
+        if (Build.VERSION.SDK_INT < 29) return null;
+        String rel = android.os.Environment.DIRECTORY_DOWNLOADS + "/" + BKP_DIR + "/";
+        Uri col = android.provider.MediaStore.Downloads.EXTERNAL_CONTENT_URI;
+        try (android.database.Cursor c = getContext().getContentResolver().query(col, new String[] { android.provider.MediaStore.MediaColumns._ID },
+                android.provider.MediaStore.MediaColumns.DISPLAY_NAME + "=? AND " + android.provider.MediaStore.MediaColumns.RELATIVE_PATH + "=?", new String[] { name, rel }, null)) {
+            if (c != null && c.moveToFirst()) return android.content.ContentUris.withAppendedId(col, c.getLong(0));
+        } catch (Exception ignored) {}
+        return null;
+    }
+    @PluginMethod
+    public void bkpWrite(PluginCall call) {
+        String name = bkpName(call), text = call.getString("text", "");
+        byte[] b = text.getBytes(java.nio.charset.StandardCharsets.UTF_8);
+        try {
+            JSObject r = new JSObject();
+            if (Build.VERSION.SDK_INT >= 29) {
+                android.content.ContentResolver cr = getContext().getContentResolver();
+                Uri u = bkpFind(name);
+                if (u == null) {
+                    android.content.ContentValues cv = new android.content.ContentValues();
+                    cv.put(android.provider.MediaStore.MediaColumns.DISPLAY_NAME, name);
+                    cv.put(android.provider.MediaStore.MediaColumns.MIME_TYPE, "application/octet-stream");
+                    cv.put(android.provider.MediaStore.MediaColumns.RELATIVE_PATH, android.os.Environment.DIRECTORY_DOWNLOADS + "/" + BKP_DIR + "/");
+                    u = cr.insert(android.provider.MediaStore.Downloads.EXTERNAL_CONTENT_URI, cv);
+                }
+                if (u == null) throw new Exception("Downloads में जगह नहीं बनी");
+                try (OutputStream os = cr.openOutputStream(u, "wt")) { if (os == null) throw new Exception("लिखना नहीं खुला"); os.write(b); }
+                r.put("where", "Download/" + BKP_DIR + "/" + name);
+            } else {
+                File d = new File(getContext().getExternalFilesDir(null), BKP_DIR); d.mkdirs();
+                File f = new File(d, name);
+                try (FileOutputStream os = new FileOutputStream(f)) { os.write(b); }
+                r.put("where", f.getPath());
+            }
+            r.put("ok", true); r.put("size", b.length); call.resolve(r);
+        } catch (Exception e) { call.reject("बैकअप फ़ाइल नहीं लिखी: " + e.getMessage()); }
+    }
+    @PluginMethod
+    public void bkpRead(PluginCall call) {
+        String name = bkpName(call);
+        try {
+            java.io.InputStream in = null;
+            if (Build.VERSION.SDK_INT >= 29) { Uri u = bkpFind(name); if (u != null) in = getContext().getContentResolver().openInputStream(u); }
+            else { File f = new File(new File(getContext().getExternalFilesDir(null), BKP_DIR), name); if (f.exists()) in = new java.io.FileInputStream(f); }
+            JSObject r = new JSObject();
+            if (in == null) { r.put("ok", false); call.resolve(r); return; }
+            java.io.ByteArrayOutputStream bo = new java.io.ByteArrayOutputStream(); byte[] buf = new byte[16384]; int n;
+            try { while ((n = in.read(buf)) > 0) bo.write(buf, 0, n); } finally { in.close(); }
+            r.put("ok", true); r.put("text", new String(bo.toByteArray(), java.nio.charset.StandardCharsets.UTF_8)); call.resolve(r);
+        } catch (Exception e) { call.reject("बैकअप फ़ाइल नहीं पढ़ी: " + e.getMessage()); }
+    }
 }

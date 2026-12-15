@@ -25,6 +25,7 @@ jobs:
     outputs:
       version: ${{ steps.v.outputs.version }}
       native: ${{ steps.nat.outputs.native }}
+      zaruri: ${{ steps.nat.outputs.zaruri }}
     steps:
       - uses: actions/checkout@v5
         with:
@@ -36,7 +37,13 @@ jobs:
           if [ "${{ github.event_name }}" = "workflow_dispatch" ] || [ -z "$B" ] || ! git cat-file -e "$B" 2>/dev/null; then N=true
           elif git diff --name-only "$B" "${{ github.sha }}" | grep -Eq '^(android/|capacitor\.config\.json|package(-lock)?\.json|web/src/)'; then N=true
           elif git diff "$B" "${{ github.sha }}" -- scripts/build.mjs | grep -Eq '^[-+].*NATIVE_MIN *='; then N=true; fi
-          echo "native=$N" >> "$GITHUB_OUTPUT"; echo "नई APK: $N"
+          # 🔴 15-12 (177 जैसा): "ज़रूरी" APK = ऐप की मशीन बदली (Java/Manifest — प्रिंटर, अनुमति) या NATIVE_MIN बढ़ा → ऐप में लाल पट्टी (web/se-apk.js)
+          Z=false
+          if [ "$N" = "true" ] && [ -n "$B" ] && git cat-file -e "$B" 2>/dev/null; then
+            if git diff --name-only "$B" "${{ github.sha }}" | grep -Eq '^android/app/src/main/(java/|AndroidManifest\.xml|res/xml/)'; then Z=true
+            elif git diff "$B" "${{ github.sha }}" -- scripts/build.mjs | grep -Eq '^[-+].*NATIVE_MIN *='; then Z=true; fi
+          fi
+          echo "native=$N" >> "$GITHUB_OUTPUT"; echo "zaruri=$Z" >> "$GITHUB_OUTPUT"; echo "नई APK: $N · ज़रूरी: $Z"
       - uses: actions/setup-node@v5
         with:
           node-version: 22
@@ -112,6 +119,7 @@ jobs:
           body: |
             इंस्टॉल: नीचे sabji-express.apk डाउनलोड करें → खोलें → इंस्टॉल।
             पुराना ऐप हटाने की ज़रूरत नहीं — ऊपर से इंस्टॉल करें, डेटा नहीं मिटेगा।
+            ${{ needs.web.outputs.zaruri == 'true' && '🔴 ज़रूरी: ऐप की मशीन (प्रिंटर/अनुमति/इंस्टॉल) बदली — सब फ़ोन पर लगाएँ' || 'आगे से: ऐप में 👤 / सेटिंग → 🔄 नया APK डाउनलोड + इंस्टॉल (ऐप के अंदर ही)' }}
           files: sabji-express.apk
           make_latest: true
       # 🧹 पुरानी APK रिलीज़ हटाओ — आख़िरी 5 रहें (डाउनलोड का लिंक "latest" वही रहता है)
