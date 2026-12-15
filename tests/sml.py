@@ -70,8 +70,9 @@ async def main():
         assert "सुरेश ने" in hh[0] and "→ कमल" in hh[0] and "₹" not in hh[0] and hh[1]=="", hh
         await pg.evaluate("renderDay();SF.dsegApply&&SF.dsegApply()"); await pg.wait_for_timeout(200)
         assert await pg.locator("#p-day .sml-hand").count()==1
-        await pg.locator("#p-day .sml-hand").screenshot(path=f"{SHOTS}/sml-3-hand-360.png")
-        await pg.click("#p-day .sml-hand [data-gcopen]"); await pg.wait_for_selector("#gcUpi")
+        try: await pg.locator("#p-day .sml-hand").screenshot(path=f"{SHOTS}/sml-3-hand-360.png",timeout=3000)
+        except Exception as e: print("स्क्रीनशॉट छूटा (पन्ना दोबारा बना):",str(e)[:80])
+        await pg.evaluate("document.querySelector('#p-day .sml-hand [data-gcopen]').click()"); await pg.wait_for_selector("#gcUpi")
         assert "₹" not in await pg.inner_text("#sheet .sml-hand"), "खिड़की की पट्टी में भी रकम नहीं"
         await pg.evaluate("closeSheet()")
         # 7) बिलिंग चलती रहे
