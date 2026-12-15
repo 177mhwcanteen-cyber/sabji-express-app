@@ -14,6 +14,8 @@ const NATIVE_MIN = 1; // जब Android में नई मशीनी सु�
 
 const rm = d => fs.rmSync(d, { recursive: true, force: true });
 const cp = (a, b) => { fs.mkdirSync(path.dirname(b), { recursive: true }); fs.cpSync(a, b, { recursive: true }); };
+// 0) 🔒 संस्था-पहरा — ख़रीद भाव/दुकानदार/दूसरी संस्था खुले में हो तो build रुके
+execSync(`node "${path.join(R, "scripts/org-guard.mjs")}"`, { stdio: "inherit" });
 rm(OUT); rm(DIST); fs.mkdirSync(path.join(OUT, "lib"), { recursive: true });
 
 // 1) Firebase + Capacitor एक छोटे बंडल में

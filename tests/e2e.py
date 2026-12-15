@@ -819,8 +819,8 @@ async def main():
         assert n27[0] and n27[2:] == [10, 0.7, 2], n27
         n28 = await pg.evaluate("(()=>{const D=(window.__MOCK__['days/2026-11-28/meta']||{}).stock||window.__MOCK__['days/2026-11-28/meta/stock']||{};const I=D.items||{};return [window.__MOCK__.ownerCfg.flags.copy4>0,(I.pyaj||{}).close,(I.harimirch||{}).close,(I.karela||{}).close,(I.kiwi||{}).close]})()")
         assert n28 == [True, 16, 1.5, 0.7, 2], n28  # 🌙 28-11 की कॉपी से रात का माल
-        c2 = await pg.evaluate("(()=>{const I=window.__MOCK__.items;return [I.tamatar.cost,I.kheera.cost,I.adrak.cost,(I.tamatar.lastBuy||{}).date]})()")
-        assert c2 == [17, 40, 60, "2026-11-30"], c2  # 💰 30-11 खरीद भाव
+        mv = await pg.evaluate("(()=>{const F=window.__MOCK__.ownerCfg.flags;return ['cost1','cost2','copy1','copy2','supply1','chat1'].filter(k=>F[k]).concat(SR.PACKS.filter(P=>P.moved&&(P.cost||P.sup||P.chatBuy||P.copy||P.buy)).map(P=>P.flag))})()")
+        assert mv == [], mv  # 🔒 15-12: ख़रीद भाव/दुकानदार/कॉपी निजी रिपो में — खुले कोड में न डेटा, न चलें
         ag = await pg.evaluate("(()=>{const R=window.__MOCK__.items.angoor||{};return [R.name,R.unit,R.sale,R.photo]})()")
         assert ag == ["अंगूर (पैकेट)", "pc", 120, "b"], ag  # 🍇 05-12
         kn = await pg.evaluate("(()=>{const R=window.__MOCK__.items.kinnu||{};return [R.sale,R.active!==false,R.photo]})()")
@@ -832,31 +832,27 @@ async def main():
         ap = await pg.evaluate("(()=>{const I=window.__MOCK__.items;const R=I.sebred||{};return [R.name,R.sale,R.photo,R.active,I.seb.sale]})()")
         assert ap == ["सेब रेड डिलीशियस", 260, "b", True, 120], ap  # 🍎 29-11
         td = await pg.evaluate("(()=>{const I=window.__MOCK__.items.tinda||{};return [I.name,I.sale,I.photo,I.active]})()"); assert td == ["टिंडा", 80, "b", True], td  # आलू साथी पहले भर चुका (टेस्ट में) — पहले भरा कभी नहीं बदलता  # 🌙 27-11 की कॉपी से रात का माल  # 🍈 चीकू चालू ₹100 + फोटो (27-11)
-        c1 = await pg.evaluate("[window.__MOCK__.ownerCfg.flags.cost1>0,window.__MOCK__.items.tamatar.cost,window.__MOCK__.items.aloo.cost,(window.__MOCK__.items.aloo.lastBuy||{}).rate,Object.values(window.__MOCK__.priceLog||{}).filter(x=>x.field==='cost').length]")
-        assert c1[0] and c1[1] == 17 and c1[2] == 16 and c1[3] == 16 and c1[4] >= 20, c1  # COST1 के बाद COST2 (30-11) ऊपर
+        c1 = await pg.evaluate("Object.values(window.__MOCK__.priceLog||{}).filter(x=>x.field==='cost').length")
+        assert c1 == 0, c1  # बोर्ड-पैक कभी ख़रीद भाव नहीं लिखते
         p1 = await pg.evaluate("""(()=>{const M=window.__MOCK__,I=M.items,st=(M['days/2026-11-01/meta']||{}).stock||{};return [M.ownerCfg.flags.photo1>0,I.moongfali&&I.moongfali.active,I.sitafal.active,I.parwal.photo,I.dragonfruit.photo,(st.items||{}).seb&&st.items.seb.close,(st.items||{}).shimla&&st.items.shimla.close,Object.keys(st.items||{}).length,SE.bundled.has('lalaloo')]})()""")
         assert p1 == [True, False, False, "b", "b", 5, 1.7, 22, True], p1
         if await pg.evaluate("today()") == "2026-11-02":
             await pg.wait_for_timeout(500)
             assert await pg.evaluate("(S.prevStock||{}).seb&&S.prevStock.seb.close") == 5, "opening stock not loaded for today"
-        c2 = await pg.evaluate("""(()=>{const M=window.__MOCK__,st=((M['days/2026-11-02/meta']||{}).stock)||{},cp=((M['days/2026-11-02/meta']||{}).copy)||{};const I=st.items||{};return [M.ownerCfg.flags.copy1>0,I.aloo&&I.aloo.close,I.tamatar&&I.tamatar.close,I.papita&&I.papita.waste,I.kiwi&&I.kiwi.close,!!(cp.day&&cp.day.sale),(st.wlog||[]).length]})()""")
-        assert c2 == [True, 30, 0, 2.5, 10, True, 10], c2
-        c3 = await pg.evaluate("""(()=>{const M=window.__MOCK__,st=((M['days/2026-11-03/meta']||{}).stock)||{},cp=((M['days/2026-11-03/meta']||{}).copy)||{};const I=st.items||{},P=M.purchases||{};
-          const mm=Object.entries(M.items).find(([k,v])=>v.name==='मोटी मिर्च');return [M.ownerCfg.flags.copy2>0,I.seb&&I.seb.close,I.kiwi&&I.kiwi.close,I.kheera&&I.kheera.close,!!I.tamatar&&I.tamatar.close!==undefined,P.cp2_0311_seb&&P.cp2_0311_seb.total,P.cp2_0311_papita&&P.cp2_0311_papita.total,P.cp2_0311_papita&&P.cp2_0311_papita.pay,cp.day&&cp.day.sale.online,(cp.day&&cp.day.kharid.length),mm?(I[mm[0]]||{}).close:0.5]})()""")
-        assert c3 == [True, 8, 7, 0, False, 1500, 350, "galla", 7201, 28, 0.5], c3
+        c3 = await pg.evaluate("Object.keys(window.__MOCK__.purchases||{}).filter(k=>k.startsWith('cp2_')||k.startsWith('ch_')).length")
+        assert c3 == 0, c3
         w1 = await pg.evaluate("""(async()=>{const M=window.__MOCK__,I=M.items;const r=[M.ownerCfg.flags.winter1>0,I.ber&&I.ber.active,I.ber&&I.ber.season,I.strawberry&&I.strawberry.unit,Object.values(I).filter(x=>x.season).length,I.tamatar.active!==false];
           const it=S.items.find(x=>x.id==='ber');if(!it)return r.concat(['noitem']);SX.seasonSel={ber:true};r.push(SX.seasonText().includes('बेर'));r.push(SX.seasonHTML().includes('मौसम का नया माल'));
           await SX.seasonOn('ber');r.push(M.items.ber.active);SX.seasonSel={};return r})()""")
         assert w1 == [True, False, "winter", "pc", 20, True, True, True, True], w1
         print("winter pack ok")
-        sp = await pg.evaluate("""(()=>{const M=window.__MOCK__,SU=Object.values(M.suppliers||{}),PE=M.payees||{};const pv=SU.find(s=>String(s.name).includes('पवन'));
-          const g=M.suppliers.sup_gajanand,mi=M.suppliers.sup_misri;return [M.ownerCfg.flags.supply1>0,!!pv&&(pv.items||[]).includes('phoolgobhi'),pv&&pv.name,g&&g.rates.nariyal,mi&&mi.rates.phoolgobhi,
-          (PE.chat_managnechiya||{}).chat&&PE.chat_managnechiya.chat.total,SU.filter(s=>s.master==='supply1').length>=15]})()""")
-        assert sp == [True, True, "पवन सब्ज़ी भंडार", 45, 40, 92113, True], sp
+        sp = await pg.evaluate("""(()=>{const M=window.__MOCK__;M.suppliers=M.suppliers||{};const d={name:'टेस्ट दुकान',phone:'',ts:1,lastTs:0,kind:'सब्ज़ी',items:['phoolgobhi','pattagobhi'],rates:{phoolgobhi:40},rateDate:'2026-11-14'};
+          M.suppliers.sup_test=d;S.suppliers=(S.suppliers||[]).filter(x=>x.id!=='sup_test');S.suppliers.unshift({id:'sup_test',...d});return Object.values(M.suppliers).filter(s=>s.master==='supply1').length})()""")
+        assert sp == 0, sp
         await pg.evaluate("closeSheet()"); await pg.wait_for_timeout(200)
         await pg.click('[data-tab="kharid"]'); await pg.wait_for_timeout(300)
-        await pg.fill("#pPh", ""); await pg.fill("#pShop", "मिश्री लाल"); await pg.wait_for_timeout(200)
-        su = await pg.evaluate("[!document.getElementById('supIt').hidden,document.getElementById('supIt').textContent.includes('मिश्री')&&document.getElementById('supIt').textContent.includes('फूलगोभी'),document.querySelector('#pgrid [data-pitem]').dataset.pitem,!!document.querySelector('#pgrid .supmine')]")
+        await pg.fill("#pPh", ""); await pg.fill("#pShop", "टेस्ट दुकान"); await pg.wait_for_timeout(200)
+        su = await pg.evaluate("[!document.getElementById('supIt').hidden,document.getElementById('supIt').textContent.includes('टेस्ट दुकान')&&document.getElementById('supIt').textContent.includes('फूलगोभी'),document.querySelector('#pgrid [data-pitem]').dataset.pitem,!!document.querySelector('#pgrid .supmine')]")
         assert su == [True, True, "phoolgobhi", True], su
         await pg.click("#supIt [data-pitem=phoolgobhi]"); await pg.wait_for_timeout(250)
         supr = await pg.evaluate("(document.querySelector('.qpop .supr')||{}).textContent||''")
@@ -864,17 +860,16 @@ async def main():
         await pg.screenshot(path=f"{SHOTS}/8c-kharid-dukan.png")
         await pg.click(".qpop [data-close]"); await pg.fill("#pShop", ""); await pg.wait_for_timeout(150)
         assert await pg.evaluate("document.getElementById('supIt').hidden"), "supplier strip should hide"
-        cb = await pg.evaluate("""(()=>{const P=Object.values(window.__MOCK__.purchases||{}).filter(p=>p.src==='chat'),C=window.__MOCK__.purchases['ch_20261104-WA0022']||{},pv=P.find(p=>p.date==='2026-11-10'&&p.total===3600)||{};
-          return [window.__MOCK__.ownerCfg.flags.chat1>0,P.length>=230,C.pay,C.total,pv.supName,(pv.lines||[{}])[0].id,P.filter(p=>p.pay==='galla').length]})()""")
-        assert cb == [True, True, "galla", 2980, "पवन सब्ज़ी भंडार", "", 3], cb
-        hi = await pg.evaluate("""(()=>{S.purch.push({id:'hx1',date:today(),ts:Date.now(),supName:'मिश्री लाल',byName:'कमल भाई',hiRate:[{name:'फूलगोभी',rate:50,usual:40,pct:25}]});const h=SF.hiRateHTML();S.purch.pop();return [h.includes('फूलगोभी ₹50'),h.includes('+25%')]})()""")
+        cb = await pg.evaluate("Object.values(window.__MOCK__.purchases||{}).filter(p=>p.src==='chat').length")
+        assert cb == 0, cb
+        hi = await pg.evaluate("""(()=>{S.purch.push({id:'hx1',date:today(),ts:Date.now(),supName:'टेस्ट दुकान',byName:'कमल भाई',hiRate:[{name:'फूलगोभी',rate:50,usual:40,pct:25}]});const h=SF.hiRateHTML();S.purch.pop();return [h.includes('फूलगोभी ₹50'),h.includes('+25%')]})()""")
         assert hi == [True, True], hi
         await pg.click('[data-tab="kharid"]'); await pg.wait_for_timeout(200)
-        await pg.fill("#pPh", ""); await pg.fill("#pShop", "मिश्री लाल"); await pg.wait_for_timeout(200)
+        await pg.fill("#pPh", ""); await pg.fill("#pShop", "टेस्ट दुकान"); await pg.wait_for_timeout(200)
         await pg.click("#supIt [data-pitem=phoolgobhi]"); await pg.wait_for_selector("#piQ")
         await pg.fill("#piQ", "5"); await pg.fill("#piR", "50"); await pg.click("[data-pisave]"); await pg.wait_for_timeout(300)
         await pg.click("[data-pbill]"); await pg.wait_for_selector("[data-psave]"); await pg.click("[data-psave]"); await pg.wait_for_timeout(1500)
-        hp2 = await pg.evaluate("(Object.values(window.__MOCK__.purchases).find(p=>p.supName==='मिश्री लाल'&&p.src!=='chat')||{}).hiRate")
+        hp2 = await pg.evaluate("(Object.values(window.__MOCK__.purchases).find(p=>p.supName==='टेस्ट दुकान')||{}).hiRate")
         assert hp2 and hp2[0]["usual"] == 40 and hp2[0]["rate"] == 50, hp2
         print("chat purchases + hi-rate ok")
         print("supplier master ok")

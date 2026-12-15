@@ -2,6 +2,7 @@
    firebase: Firebase कंसोल → Project settings → Web app से मिला कोड यहाँ आता है।
    (यह गुप्त नहीं है — डेटा की सुरक्षा firestore.rules से होती है) */
 window.SE_CONFIG = {
+  org: "sabji", // 🔒 संस्था-पहरा (scripts/org-guard.mjs) — कभी mh177/bhairav नहीं
   firebase: {
     apiKey: "AIzaSyBBaZF1E58Ybxemy5HPj8T3L0gnyg9eOPI",
     authDomain: "sabji-express-9a8f0.firebaseapp.com",
