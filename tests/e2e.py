@@ -345,9 +345,9 @@ async def main():
         # संस्था को प्याज — आज के खरीद भाव ₹52 पर
         await pg.click('[data-tab="bill"]'); await pg.wait_for_timeout(200)
         inst_rate = await pg.evaluate("(()=>{const b={lines:[{id:'pyaj',name:'प्याज',unit:'kg',qty:5,rate:60,board:60,cost:0,amt:300}]};SB.instReprice(b);return [b.lines[0].rate,b.lines[0].saleRate,b.total,b.saleTotal]})()")
-        assert inst_rate == [51.34, 60, 256.7, 300], inst_rate
+        assert inst_rate == [51.34, 50, 256.7, 250], inst_rate  # 15-12: 10-12 की भाव-सूची से प्याज ₹50
         rt = await pg.evaluate("(()=>{const b={no:'SE-TEST01',date:today(),ts:Date.now(),mode:'inst',partyName:'177 MH कैंटीन',byName:'कमल भाई',lines:[{id:'pyaj',name:'प्याज',unit:'kg',qty:5,rate:60,board:60,cost:0,amt:300}]};SB.instReprice(b);return SB.instText(b,SB.peopleFor('177 MH कैंटीन')[0])})()")
-        assert "मनोज" in rt and "₹43.3" in rt and "बेचना *₹60*" in rt, rt
+        assert "मनोज" in rt and "₹43.3" in rt and "बेचना *₹50*" in rt, rt
         print(rt)
         # पूरा संस्था बिल: चुनते समय भी खरीद भाव (02-12), चालान पर खरीद भाव, QR नहीं, लोगों को रिपोर्ट बटन
         await pg.evaluate("setMode('inst');S.inst='मारवाड़ रसोई (होटल)';renderBill();renderCart()")
