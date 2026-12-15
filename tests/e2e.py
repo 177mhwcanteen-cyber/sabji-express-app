@@ -367,7 +367,7 @@ async def main():
         print("inst challan ok", ic)
         # जिस सब्ज़ी का खरीद भाव ऐप को नहीं पता → बिलर से पूछे, ₹0 / बिक्री भाव पर चालान नहीं
         await pg.evaluate("closeSheet();setMode('inst');S.inst='डोसा पॉइंट';S.cart=[];renderBill();renderCart()")
-        nc = await pg.evaluate("(()=>{const it=S.items.find(it=>{if(it.active===false||it.unit!=='kg')return false;const c=it.cost;it.cost=0;const z=SF.costOf(it)===0;it.cost=c;return z});if(!it)return null;it.cost=0;if(window.__MOCK__.items[it.id])window.__MOCK__.items[it.id].cost=0;return it.id})()")
+        nc = await pg.evaluate("(()=>{const it=S.items.find(it=>{if(it.active===false||it.unit!=='kg'||!(+it.sale>35))return false;const c=it.cost;it.cost=0;const z=SF.costOf(it)===0;it.cost=c;return z});if(!it)return null;it.cost=0;if(window.__MOCK__.items[it.id])window.__MOCK__.items[it.id].cost=0;return it.id})()")
         assert nc, "no item without purchase history"
         await pg.click(f'[data-item="{nc}"]'); await pg.fill("#qIn", "3"); await pg.click("[data-add]"); await pg.wait_for_timeout(200)
         nb0 = await pg.evaluate("Object.entries(window.__MOCK__).filter(([k])=>k.endsWith('/bills')).flatMap(([k,v])=>Object.values(v)).length")
